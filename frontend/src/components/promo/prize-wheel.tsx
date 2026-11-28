@@ -163,7 +163,7 @@ export function PrizeWheel() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed bottom-5 z-40 rounded-full bg-blue px-5 py-3 text-sm font-semibold text-haze shadow-[0_12px_40px_-8px_rgba(27,68,255,0.8)] transition-transform hover:scale-105 ltr:left-5 rtl:right-5"
+          className="fixed bottom-5 z-40 rounded-full bg-blue px-5 py-3 text-sm font-semibold text-haze shadow-[0_12px_40px_-8px_rgba(27,68,255,0.8)] transition-[transform,bottom] duration-500 hover:scale-105 ltr:left-5 rtl:right-5 [:root[data-dock=on]_&]:max-lg:bottom-24"
         >
           🎁 {tw.open}
         </button>

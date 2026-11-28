@@ -12,6 +12,9 @@ import { lockScroll } from "@/lib/motion/scroll-state";
 import { Logo } from "@/components/brand/logo";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { useCartDrawer } from "@/components/cart/cart-drawer-context";
+import { useIsland } from "@/components/island/island-context";
+import { Notch } from "@/components/island/notch";
+import { Dock } from "./dock";
 import { useI18n } from "@/i18n/client";
 import { fmt, isFallback, localized, plural } from "@/i18n/format";
 import { Marquee } from "./marquee";
@@ -48,20 +51,40 @@ export function SiteHeader({ categories, marquee }: { categories: CategoryNode[]
   const [tone, setTone] = useState<"auto" | "light" | "blue">("auto");
   const pathname = usePathname();
   const topCategories = categories.slice(0, 2);
+  const { docked, setDocked } = useIsland();
 
-  // Slides away while scrolling down, comes back on the way up.
+  // The header belongs to the first screen. Past it, the header slides away
+  // and the dock (bottom) and the notch (top) take over; back up, it returns.
+  useEffect(() => {
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      setDocked(window.scrollY > Math.max(220, window.innerHeight * 0.55));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [pathname, setDocked]);
+
   useGSAP(
     () => {
-      const show = gsap.quickTo(ref.current, "yPercent", { duration: 0.6, ease: "power3.out" });
-      ScrollTrigger.create({
-        start: 160,
-        end: "max",
-        onUpdate: (self) => show(self.direction === 1 ? -130 : 0),
-        onLeaveBack: () => show(0),
-      });
+      gsap.to(ref.current, { yPercent: docked ? -130 : 0, duration: 0.6, ease: "power3.out", overwrite: true });
     },
-    { scope: ref },
+    { scope: ref, dependencies: [docked] },
   );
+
+  // Lets other floating buttons (the prize wheel) make room for the dock.
+  useEffect(() => {
+    document.documentElement.dataset.dock = docked ? "on" : "off";
+  }, [docked]);
 
   // Like Apple's glass, the bar adapts to what is under it: clear with light
   // text over the blue hero, tinted with blue text over the light sections.
@@ -106,7 +129,7 @@ export function SiteHeader({ categories, marquee }: { categories: CategoryNode[]
 
   return (
     <>
-      <header ref={ref} className="fixed inset-x-0 top-0 z-50 px-2.5 pt-2.5 sm:px-4 sm:pt-4">
+      <header ref={ref} inert={docked} className="fixed inset-x-0 top-0 z-50 px-2.5 pt-2.5 sm:px-4 sm:pt-4">
         <LiquidGlass radius={14} tone={tone}>
           {marquee && <Marquee items={marquee} />}
           <nav aria-label={t.nav.main} className="grid h-14 grid-cols-[1fr_auto_1fr] items-center px-4 sm:h-16 sm:px-6">
@@ -152,6 +175,8 @@ export function SiteHeader({ categories, marquee }: { categories: CategoryNode[]
           </nav>
         </LiquidGlass>
       </header>
+      <Notch />
+      <Dock categories={categories} visible={docked} onSearch={openSearch} onMenu={() => toggleMenu(true)} />
       <SearchPanel open={searchOpen} onClose={closeSearch} />
       <MobileMenu open={menuOpen} onClose={() => toggleMenu(false)} categories={categories} />
     </>

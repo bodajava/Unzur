@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsland } from "@/components/island/island-context";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -21,6 +22,7 @@ function Line({ line, onNavigate }: { line: CartLine; onNavigate?: () => void })
   const { lang, t, href } = useI18n();
   const update = useUpdateCartItem();
   const remove = useRemoveCartItem();
+  const { show } = useIsland();
   const busy = update.isPending || remove.isPending;
   const max = Math.max(1, Math.min(line.availableStock, 100));
   const problem = !line.isAvailable
@@ -98,7 +100,17 @@ function Line({ line, onNavigate }: { line: CartLine; onNavigate?: () => void })
           <button
             type="button"
             disabled={busy}
-            onClick={() => remove.mutate(line.id)}
+            onClick={() =>
+              remove.mutate(line.id, {
+                onSuccess: () =>
+                  show({
+                    kind: "removed",
+                    title: t.island.removed,
+                    detail: [line.product.name, line.choice].filter(Boolean).join(" · "),
+                    image: line.product.primaryImage?.url,
+                  }),
+              })
+            }
             aria-label={fmt(t.cart.removeLabel, { name })}
             className="nav-link text-sm text-muted"
           >
@@ -116,11 +128,12 @@ function Coupon({ applied }: { applied: string | null }) {
   const [code, setCode] = useState("");
   const apply = useApplyCoupon();
   const remove = useRemoveCoupon();
+  const { show } = useIsland();
   if (applied) {
     return (
       <div className="flex items-center justify-between gap-3 text-sm">
         <span>{fmt(t.cart.couponApplied, { code: applied })}</span>
-        <button type="button" onClick={() => remove.mutate()} disabled={remove.isPending} className="nav-link text-muted">
+        <button type="button" onClick={() => remove.mutate(undefined, { onSuccess: () => show({ kind: "success", title: t.island.couponRemoved, detail: applied }) })} disabled={remove.isPending} className="nav-link text-muted">
           {t.cart.removeCoupon}
         </button>
       </div>
@@ -130,7 +143,14 @@ function Coupon({ applied }: { applied: string | null }) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (code.trim()) apply.mutate(code.trim(), { onSuccess: () => setCode("") });
+        if (code.trim())
+          apply.mutate(code.trim(), {
+            onSuccess: () => {
+              show({ kind: "success", title: t.island.couponApplied, detail: code.trim().toUpperCase() });
+              setCode("");
+            },
+            onError: (error) => show({ kind: "error", title: t.island.failed, detail: errorMessage(error, t) }),
+          });
       }}
     >
       <div className="flex items-center gap-3 border-b border-ink/40 pb-1.5 focus-within:border-ink">

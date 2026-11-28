@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { useFlyingAdd } from "@/components/cart/use-flying-add";
+import { useIsland } from "@/components/island/island-context";
 import { useI18n } from "@/i18n/client";
 import { fmt, formatPrice, isFallback, localized } from "@/i18n/format";
 import { errorMessage } from "@/lib/api/errors";
@@ -19,13 +20,15 @@ function NotifyMe({ productId, variantId }: { productId: string; variantId?: str
   const id = useId();
   const [email, setEmail] = useState("");
   const notify = useNotifyMe();
+  const { show } = useIsland();
   const result = notify.data as { subscribed?: boolean; alreadySubscribed?: boolean } | undefined;
   return (
     <form
       className="mt-6 rounded-2xl bg-panel p-5"
       onSubmit={(e) => {
         e.preventDefault();
-        if (email.trim()) notify.mutate({ productId, variantId, email: email.trim() });
+        if (email.trim())
+          notify.mutate({ productId, variantId, email: email.trim() }, { onSuccess: () => show({ kind: "success", title: t.island.notifySet, detail: email.trim() }) });
       }}
       noValidate
     >
@@ -95,14 +98,24 @@ export function PurchasePanel({ product }: { product: ProductDetail }) {
 
   // With a size chart, "Add to cart" first asks which one (e.g. Arabic or English); the picked photo flies to the cart.
   const chart = product.sizeChart?.options.length ? product.sizeChart : null;
+  // What the notch says under "Added to cart": the name, the version and the choice.
+  const lineName = (picked?: string) =>
+    [product.name, variant ? localized(lang, variant.name, variant.nameAr) : null, picked].filter(Boolean).join(" · ");
   const choice = useChoiceSheet(chart, (label, url, photo) =>
-    run({ productId: product.id, variantId: variant?.id, quantity: qty, choice: label }, photo, url),
+    run(
+      { productId: product.id, variantId: variant?.id, quantity: qty, choice: label },
+      { from: photo, image: url, name: lineName(label) },
+    ),
   );
   const addToCart = () => {
     add.reset();
     if (chart) return choice.ask(addButton.current);
     // Otherwise the product photo on screen takes off (or the button, when the gallery is scrolled away).
-    run({ productId: product.id, variantId: variant?.id, quantity: qty }, visibleElement("[data-fly-source]") ?? addButton.current, visibleElement("[data-fly-source]") ? undefined : product.images[0]?.url);
+    const onScreen = visibleElement("[data-fly-source]");
+    run(
+      { productId: product.id, variantId: variant?.id, quantity: qty },
+      { from: onScreen ?? addButton.current, image: onScreen ? undefined : product.images[0]?.url, name: lineName() },
+    );
   };
 
   return (

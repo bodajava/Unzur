@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsland } from "@/components/island/island-context";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -77,6 +78,7 @@ export function CheckoutForm() {
   const { lang, t, href } = useI18n();
   const available = usePaymentMethods();
   const router = useRouter();
+  const { show } = useIsland();
   const uid = useId();
   const id = (name: string) => `${uid}-${name}`;
   const { user } = useSession();
@@ -150,16 +152,21 @@ export function CheckoutForm() {
       couponCode: cart?.coupon?.valid ? cart.coupon.code : undefined,
       paymentMethod: method,
     };
+    // The notch counts up while the order is placed, then says how it went.
+    show({ kind: "progress", title: t.island.placing });
     place.mutate(input, {
+      onError: (error) => show({ kind: "error", title: t.island.failed, detail: errorMessage(error, t) }),
       onSuccess: (result) => {
         rememberOrder(result.order.orderNumber, input.customerEmail);
         if (result.payment?.checkoutUrl) {
+          show({ kind: "progress", title: t.island.toPayment });
           setRedirecting(true);
           window.location.assign(result.payment.checkoutUrl);
           return;
         }
         // Online payment that couldn't start: the order is saved; the result page offers "Pay now".
         const paymentFailed = method !== "COD" ? "&payment=error" : "";
+        show({ kind: "success", title: t.island.placed, detail: result.order.orderNumber });
         router.push(
           `${href("/checkout/result")}?orderNumber=${encodeURIComponent(result.order.orderNumber)}&placed=1${paymentFailed}`,
         );

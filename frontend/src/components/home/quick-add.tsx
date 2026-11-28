@@ -25,10 +25,17 @@ export function QuickAdd({ product, price }: { product: ProductCard; price: Reac
   /** The version picked before the size-chart question. */
   const pendingVariant = useRef<string | undefined>(undefined);
   const chart = product.sizeChart?.options.length ? product.sizeChart : null;
-  const choice = useChoiceSheet(chart, (label, url, photo) =>
-    run({ productId: product.id, variantId: pendingVariant.current, quantity: 1, choice: label }, photo, url, () => setChoosing(false)),
-  );
   const versions = product.variants ?? [];
+  const lineName = (variantId?: string, picked?: string) => {
+    const v = versions.find((x) => x.id === variantId);
+    return [name, v ? localized(lang, v.name, v.nameAr) : null, picked].filter(Boolean).join(" · ");
+  };
+  const choice = useChoiceSheet(chart, (label, url, photo) =>
+    run(
+      { productId: product.id, variantId: pendingVariant.current, quantity: 1, choice: label },
+      { from: photo, image: url, name: lineName(pendingVariant.current, label), onDone: () => setChoosing(false) },
+    ),
+  );
   const soldOut = versions.length ? versions.every((v) => v.stock <= 0) : product.stock <= 0;
 
   const addLine = (variantId: string | undefined, button: Element) => {
@@ -38,7 +45,10 @@ export function QuickAdd({ product, price }: { product: ProductCard; price: Reac
       return choice.ask(button);
     }
     const photo = root.current?.closest("article")?.querySelector("[data-card-photo]") ?? button;
-    run({ productId: product.id, variantId, quantity: 1 }, photo, null, () => setChoosing(false));
+    run(
+      { productId: product.id, variantId, quantity: 1 },
+      { from: photo, image: photo === button ? product.primaryImage?.url : undefined, name: lineName(variantId), onDone: () => setChoosing(false) },
+    );
   };
 
   const action =

@@ -9,6 +9,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { WebMcpTools } from "@/components/agent/webmcp-tools";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { CartDrawerProvider } from "@/components/cart/cart-drawer-context";
+import { IslandProvider } from "@/components/island/island-context";
 import { scrollState } from "@/lib/motion/scroll-state";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -78,10 +79,12 @@ export function Providers({ children }: { children: ReactNode }) {
       <SmoothScroll />
       <WebMcpTools />
       <ResetScrollOnNavigate />
-      <CartDrawerProvider>
-        {children}
-        <CartDrawer />
-      </CartDrawerProvider>
+      <IslandProvider>
+        <CartDrawerProvider>
+          {children}
+          <CartDrawer />
+        </CartDrawerProvider>
+      </IslandProvider>
     </QueryClientProvider>
   );
 }

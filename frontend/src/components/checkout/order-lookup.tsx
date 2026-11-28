@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
+import { useIsland } from "@/components/island/island-context";
 import { PushToggle } from "@/components/notifications/push-toggle";
+import { AnimatedTicket } from "@/components/ui/ticket-confirmation-card";
 import { useI18n } from "@/i18n/client";
 import { formatDate, formatPrice, isFallback, localized } from "@/i18n/format";
 import { errorMessage } from "@/lib/api/errors";
@@ -73,12 +75,32 @@ function OrderDetails({ order, contact, justPlaced, paymobSuccess }: { order: Or
     if (payStatus === "PENDING" || paymobSuccess === "true") return t.order.pending;
     return justPlaced ? t.order.thanks : t.order.failed;
   })();
+  // Just paid by card: a receipt ticket (with confetti) and the notch says so, once.
+  const justPaid = online && payStatus === "PAID" && (justPlaced || paymobSuccess === "true");
+  const { show } = useIsland();
+  useEffect(() => {
+    if (justPaid) show({ kind: "success", title: t.island.paid, detail: order.orderNumber });
+  }, [justPaid, show, t.island.paid, order.orderNumber]);
   const canPay =
     online && status === "PENDING_PAYMENT" && payStatus !== "PAID" && (payStatus !== "PENDING" || paymobSuccess === "false");
   const address = order.shippingAddress;
 
   return (
     <div>
+      {justPaid && (
+        <div className="mb-14 flex justify-center">
+          <AnimatedTicket
+            ticketId={order.orderNumber}
+            amount={formatPrice(order.totalAmount, lang)}
+            date={new Date(order.updatedAt)}
+            cardHolder={order.customerName}
+            method={t.ticket.method}
+            barcodeValue={order.orderNumber.replace(/\D/g, "") || order.orderNumber}
+            labels={t.ticket}
+            locale={lang === "ar" ? "ar-EG" : "en-GB"}
+          />
+        </div>
+      )}
       <h1 className="display text-[clamp(2.2rem,6vw,4.5rem)]">{headline}</h1>
       <p className="mt-4 max-w-xl text-muted">
         {t.order.emailSent} {t.order.keepNumber}

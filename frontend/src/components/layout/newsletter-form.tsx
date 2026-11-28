@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsland } from "@/components/island/island-context";
 import { useState } from "react";
 import { useI18n } from "@/i18n/client";
 import type { Dictionary } from "@/i18n/dictionaries/en";
@@ -12,12 +13,14 @@ export function NewsletterForm({ dict }: { dict?: Dictionary } = {}) {
   const t = dict ?? page;
   const [email, setEmail] = useState("");
   const subscribe = useSubscribe();
+  const { show } = useIsland();
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (email.trim()) subscribe.mutate(email.trim());
+        if (email.trim())
+          subscribe.mutate(email.trim(), { onSuccess: () => show({ kind: "success", title: page.island.subscribed, detail: email.trim() }) });
       }}
       className="w-full"
       noValidate
