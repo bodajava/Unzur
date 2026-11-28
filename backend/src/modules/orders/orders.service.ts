@@ -61,6 +61,13 @@ interface Changer {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** An online order nobody paid: waiting for the payment, or cancelled when it never came. */
+const ABANDONED_ONLINE_CHECKOUT = {
+  paymentMethod: { not: PaymentMethod.COD },
+  paymentStatus: { in: [PaymentStatus.UNPAID, PaymentStatus.PENDING, PaymentStatus.FAILED] },
+  status: { in: [OrderStatus.PENDING_PAYMENT, OrderStatus.CANCELLED] },
+} satisfies Prisma.OrderWhereInput;
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -104,6 +111,9 @@ export class OrdersService {
   async adminList(query: OrderQueryDto): Promise<Paginated<AdminOrderListItemModel>> {
     const and: Prisma.OrderWhereInput[] = [];
     if (query.status) and.push({ status: query.status });
+    // Without a status filter, leave out online checkouts that were never paid: still waiting
+    // for the payment, or cancelled after the payment timeout. They have their own tabs.
+    else and.push({ NOT: ABANDONED_ONLINE_CHECKOUT });
     if (query.paymentStatus) and.push({ paymentStatus: query.paymentStatus });
     if (query.paymentMethod) and.push({ paymentMethod: query.paymentMethod });
     if (query.fromDate || query.toDate) {

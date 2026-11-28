@@ -12,7 +12,8 @@ import type { OrderStatus, PaymentMethod, PaymentStatus } from "@/lib/api/types"
 import { OrderStatusBadge, PaymentStatusText } from "./status-badge";
 import { PageTitle, Skeleton } from "./ui";
 
-const STATUSES: OrderStatus[] = ["PENDING_PAYMENT", "CONFIRMED", "PREPARING", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED"];
+/** Unpaid online checkouts come last: "All" leaves them out (they never became real orders). */
+const STATUSES: OrderStatus[] = ["CONFIRMED", "PREPARING", "SHIPPED", "DELIVERED", "CANCELLED", "REFUNDED", "PENDING_PAYMENT"];
 const PAYMENT_STATUSES: PaymentStatus[] = ["UNPAID", "PENDING", "PAID", "FAILED", "REFUNDED", "PARTIALLY_REFUNDED"];
 const METHODS: PaymentMethod[] = ["COD", "PAYMOB_CARD", "PAYMOB_WALLET"];
 const PAGE_SIZE = 20;
@@ -107,6 +108,8 @@ export function OrdersList() {
           </button>
         ))}
       </div>
+
+      {!query.status && <p className="-mt-1 mb-4 text-xs text-muted">{to.unpaidHidden}</p>}
 
       {query.customer && (
         <p className="mb-4 inline-flex items-center gap-3 rounded-full bg-blue/10 px-4 py-2 text-sm">

@@ -656,6 +656,7 @@ export const en = {
       title: "Orders",
       search: "Order number, name, email or phone",
       searchLabel: "Search orders",
+      unpaidHidden: "Online checkouts that were never paid are left out here (see “Waiting for payment”, or “Cancelled” once they time out).",
       allStatuses: "All statuses",
       anyPayment: "Any payment",
       anyMethod: "Any method",
