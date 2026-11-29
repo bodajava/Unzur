@@ -25,10 +25,23 @@ export default async function ContactPage() {
           <h1 className="display text-[clamp(2.6rem,7vw,5.5rem)]">{tc.title}</h1>
           <p className="mt-4 max-w-sm text-muted">{tc.intro}</p>
 
-          {(c.email || c.phone || c.instagram) && (
+          {(c.address || c.email || c.phone || c.instagram) && (
             <div className="mt-10">
               <h2 className="eyebrow text-muted">{tc.or}</h2>
               <ul className="mt-4 space-y-3 text-sm">
+                <li>
+                  <address className={`${card} not-italic`}>
+                    <span className="block text-xs text-muted">{tc.address}</span>
+                    <span lang="en" dir="ltr" className="mt-0.5 block font-semibold rtl:text-right">
+                      {c.address}
+                    </span>
+                    {c.addressAr && (
+                      <span lang="ar" dir="rtl" className="mt-0.5 block text-sm text-muted">
+                        {c.addressAr}
+                      </span>
+                    )}
+                  </address>
+                </li>
                 {c.email && (
                   <li>
                     <a href={`mailto:${c.email}`} className={card}>

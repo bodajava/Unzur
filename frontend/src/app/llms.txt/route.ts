@@ -36,7 +36,7 @@ export async function GET() {
     `> ${site.description} Based in ${site.address.locality}, ${site.address.countryName}; ships across all 27 Egyptian governorates. All prices are in Egyptian Pounds (${site.currency}).`,
     "",
     `- Website: ${site.url}/en`,
-    `- Location: ${site.address.locality}, ${site.address.countryName}`,
+    `- Address: ${site.address.line}`,
     `- Email: ${email}`,
     `- Phone / WhatsApp: ${phone}`,
     `- Instagram: ${instagram}`,

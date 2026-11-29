@@ -16,6 +16,8 @@ const FIELDS: { key: string; kind: Kind; public: boolean; fallback?: number }[] 
   { key: "contact_email", kind: "email", public: true },
   { key: "whatsapp_number", kind: "phone", public: true },
   { key: "instagram_url", kind: "url", public: true },
+  { key: "store_address", kind: "text", public: true },
+  { key: "store_address_ar", kind: "text", public: true },
   { key: "currency", kind: "currency", public: true },
   { key: "free_shipping_threshold", kind: "egp", public: true },
   { key: "admin_email", kind: "email", public: false },

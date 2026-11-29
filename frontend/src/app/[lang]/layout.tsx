@@ -104,6 +104,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
               telephone,
               address: {
                 "@type": "PostalAddress",
+                streetAddress: site.address.street,
                 addressLocality: site.address.locality,
                 addressRegion: site.address.region,
                 addressCountry: site.address.country,

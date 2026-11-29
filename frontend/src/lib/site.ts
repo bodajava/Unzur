@@ -18,11 +18,16 @@ export const site = {
   email: "contact@unzur.net",
   phone: "+20 109 210 6797",
   currency: "EGP",
+  /** The business address (the Central Bank of Egypt asks payment sites to show one). */
   address: {
+    street: "77 El Horreya St, El Matareya",
     locality: "Cairo",
     region: "Cairo",
     country: "EG",
     countryName: "Egypt",
+    /** One line for the footer and the contact page. */
+    line: "77 El Horreya St, El Matareya, Cairo, Egypt",
+    lineAr: "٧٧ ش الحرية، المطرية، القاهرة، مصر",
   },
   keywords: [
     "UNZUR",

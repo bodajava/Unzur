@@ -100,6 +100,19 @@ export async function SiteFooter() {
         <div data-reveal>
           <h2 className={column}>{tf.reach}</h2>
           <ul className="mt-4 space-y-2.5 text-sm">
+            {/* The business address (payment providers and the Central Bank of Egypt check for it). */}
+            <li>
+              <address className="not-italic leading-relaxed">
+                <span lang="en" dir="ltr" className="block">
+                  {c.address}
+                </span>
+                {c.addressAr && (
+                  <span lang="ar" dir="rtl" className="block text-muted">
+                    {c.addressAr}
+                  </span>
+                )}
+              </address>
+            </li>
             {c.email && (
               <li>
                 <a href={`mailto:${c.email}`} dir="ltr" className="nav-link break-all">
