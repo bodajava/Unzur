@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { cacheLife, cacheTag } from "next/cache";
 import { serverApiUrl as apiUrl } from "@/lib/site";
 import type {
@@ -15,8 +18,19 @@ import type {
 /**
  * Server-side reads for public pages. Results are cached (Cache Components)
  * so pages are prerendered with real data, which is what search engines see.
- * If the API is down, an empty result is kept for one minute only (RETRY).
- * Shorter lifetimes would turn the data into a request-time "dynamic hole".
+ *
+ * The API sometimes stalls (a request can hang for over a minute). A failed
+ * read must never blank the store ("0 pieces", no categories in the menu):
+ *   1. each read is tried twice, a few seconds each (`get`);
+ *   2. if both fail, the last good answer is served again (`remembered`),
+ *      kept for one minute only (RETRY) so it is refreshed as soon as the
+ *      API answers. Good answers are kept in memory and in a file in
+ *      .next/cache, so a server that just started (or another of the site's
+ *      processes) still has the copy the build fetched;
+ *   3. only with no good answer anywhere is the empty fallback used (also
+ *      for a minute); a product or category page throws instead, so Next.js
+ *      keeps the last good page rather than showing "not found".
+ * Shorter lifetimes than RETRY would turn the data into a request-time "dynamic hole".
  */
 const RETRY = { stale: 60, revalidate: 60, expire: 300 } as const;
 
@@ -31,12 +45,11 @@ const building = process.env.NEXT_PHASE === "phase-production-build";
 
 /**
  * A slow or restarting API must not hang a page (a crawler waiting on
- * /sitemap.xml got a 500 after ~5 s): give up after this long and use the
- * same short-lived fallback as an API error.
+ * /sitemap.xml got a 500 after ~5 s): each attempt gives up after this long.
  */
 const API_TIMEOUT_MS = 4_000;
 
-async function get<T>(path: string): Promise<T> {
+async function getOnce<T>(path: string): Promise<T> {
   const res = await fetch(`${apiUrl}${path}`, {
     headers: { accept: "application/json" },
     signal: AbortSignal.timeout(API_TIMEOUT_MS),
@@ -44,6 +57,85 @@ async function get<T>(path: string): Promise<T> {
   if (res.status === 404) throw new NotFoundError(path);
   if (!res.ok) throw new Error(`${path} -> ${res.status}`);
   return ((await res.json()) as ApiEnvelope<T>).data;
+}
+
+/** A stalled request usually goes through on a second try (a fresh connection). */
+async function get<T>(path: string): Promise<T> {
+  try {
+    return await getOnce<T>(path);
+  } catch (error) {
+    if (error instanceof NotFoundError) throw error;
+    return getOnce<T>(path);
+  }
+}
+
+/** The last good answer per read: in memory, and on disk for restarts and the site's other processes. */
+const lastGood = new Map<string, unknown>();
+const LAST_GOOD_DIR = join(process.cwd(), ".next", "cache", "unzur-last-good");
+/** One file per read, so the build's parallel workers never overwrite each other. */
+const fileOf = (key: string) => join(LAST_GOOD_DIR, `${createHash("sha1").update(key).digest("hex")}.json`);
+
+/** The saved answer, or undefined (no file, or a broken one). */
+async function diskCopy(key: string): Promise<{ data: unknown } | undefined> {
+  try {
+    return { data: JSON.parse(await readFile(fileOf(key), "utf8")) as unknown };
+  } catch {
+    return undefined;
+  }
+}
+
+/** Saves one answer (written whole, then renamed, so a reader never sees half a file). */
+function saveToDisk(key: string, data: unknown): void {
+  void (async () => {
+    try {
+      await mkdir(LAST_GOOD_DIR, { recursive: true });
+      const tmp = `${fileOf(key)}.${process.pid}.${Date.now()}.tmp`;
+      await writeFile(tmp, JSON.stringify(data));
+      await rename(tmp, fileOf(key));
+    } catch {
+      /* a read-only disk only loses the restart copy */
+    }
+  })();
+}
+
+/** The built-in cache profiles these reads use for a good answer. */
+type Life = "minutes" | "hours";
+
+/**
+ * Runs `load` inside a "use cache" read. Success: cached for `life` and
+ * remembered (memory and disk). Failure: the remembered answer, cached for a
+ * minute only; without one, `fallback()` (a `strict` read throws at run time
+ * instead, so Next.js keeps the last good page). NotFoundError goes to
+ * `onNotFound` when given.
+ */
+async function remembered<T>(
+  key: string,
+  life: Life,
+  load: () => Promise<T>,
+  fallback: () => T,
+  onNotFound?: () => T,
+  strict = false,
+): Promise<T> {
+  try {
+    const data = await load();
+    const before = lastGood.get(key);
+    lastGood.set(key, data);
+    if (JSON.stringify(before) !== JSON.stringify(data)) saveToDisk(key, data);
+    if (life === "hours") cacheLife("hours");
+    else cacheLife("minutes");
+    return data;
+  } catch (error) {
+    cacheLife(RETRY);
+    if (error instanceof NotFoundError && onNotFound) return onNotFound();
+    if (lastGood.has(key)) return lastGood.get(key) as T;
+    const saved = await diskCopy(key);
+    if (saved) {
+      lastGood.set(key, saved.data);
+      return saved.data as T;
+    }
+    if (strict && !building) throw error;
+    return fallback();
+  }
 }
 
 function query(params: Record<string, string | number | boolean | undefined>): string {
@@ -56,83 +148,77 @@ function query(params: Record<string, string | number | boolean | undefined>): s
 export async function getCategories(): Promise<CategoryNode[]> {
   "use cache";
   cacheTag("categories");
-  try {
-    const data = await get<CategoryNode[]>("/categories");
-    cacheLife("hours");
-    return data;
-  } catch {
-    cacheLife(RETRY);
-    return [];
-  }
+  return remembered("categories", "hours", () => get<CategoryNode[]>("/categories"), () => []);
 }
 
 /** Best sellers for the home page: featured pieces, newest first (falls back to newest). */
 export async function getBestSellers(limit = 8): Promise<ProductCard[]> {
   "use cache";
   cacheTag("products");
-  try {
-    const featured = await get<Paginated<ProductCard>>(`/products?isFeatured=true&limit=${limit}&sort=-createdAt`);
-    const items = featured.items.length
-      ? featured.items
-      : (await get<Paginated<ProductCard>>(`/products?limit=${limit}&sort=-createdAt`)).items;
-    cacheLife("minutes");
-    return items;
-  } catch {
-    cacheLife(RETRY);
-    return [];
-  }
+  return remembered(
+    `best:${limit}`,
+    "minutes",
+    async () => {
+      const featured = await get<Paginated<ProductCard>>(`/products?isFeatured=true&limit=${limit}&sort=-createdAt`);
+      return featured.items.length
+        ? featured.items
+        : (await get<Paginated<ProductCard>>(`/products?limit=${limit}&sort=-createdAt`)).items;
+    },
+    () => [],
+  );
 }
 
 /** Every public product slug (sitemap). */
 export async function getAllProductSlugs(): Promise<{ slug: string; createdAt: string }[]> {
   "use cache";
   cacheTag("products");
-  try {
-    const out: { slug: string; createdAt: string }[] = [];
-    for (let page = 1; page <= 50; page++) {
-      const res = await get<Paginated<ProductCard>>(`/products?page=${page}&limit=100`);
-      out.push(...res.items.map((p) => ({ slug: p.slug, createdAt: p.createdAt })));
-      if (!res.meta.hasNextPage) break;
-    }
-    cacheLife("hours");
-    return out;
-  } catch {
-    cacheLife(RETRY);
-    return [];
-  }
+  return remembered(
+    "slugs",
+    "hours",
+    async () => {
+      const out: { slug: string; createdAt: string }[] = [];
+      for (let page = 1; page <= 50; page++) {
+        const res = await get<Paginated<ProductCard>>(`/products?page=${page}&limit=100`);
+        out.push(...res.items.map((p) => ({ slug: p.slug, createdAt: p.createdAt })));
+        if (!res.meta.hasNextPage) break;
+      }
+      return out;
+    },
+    () => [],
+  );
 }
 
 /** One product page (by slug). null when it doesn't exist, so the page can call notFound(). */
 export async function getProduct(slug: string): Promise<ProductDetail | null> {
   "use cache";
   cacheTag("products", `product:${slug}`);
-  try {
-    const data = await get<ProductDetail>(`/products/${encodeURIComponent(slug)}`);
-    cacheLife("minutes");
-    return data;
-  } catch (error) {
-    cacheLife(RETRY);
-    if (error instanceof NotFoundError || building) return null;
-    throw error;
-  }
+  return remembered<ProductDetail | null>(
+    `product:${slug}`,
+    "minutes",
+    () => get<ProductDetail>(`/products/${encodeURIComponent(slug)}`),
+    () => null,
+    () => {
+      lastGood.delete(`product:${slug}`);
+      return null;
+    },
+    true,
+  );
 }
 
 /** Product grid for shop / category pages. */
 export async function getProducts(params: ProductQuery = {}): Promise<Paginated<ProductCard>> {
   "use cache";
   cacheTag("products");
-  try {
-    const data = await get<Paginated<ProductCard>>(`/products${query({ ...params })}`);
-    cacheLife("minutes");
-    return data;
-  } catch {
-    cacheLife(RETRY);
-    const limit = params.limit ?? 20;
-    return {
+  const limit = params.limit ?? 20;
+  return remembered(
+    `products:${query({ ...params })}`,
+    "minutes",
+    () => get<Paginated<ProductCard>>(`/products${query({ ...params })}`),
+    () => ({
       items: [],
       meta: { total: 0, page: params.page ?? 1, limit, totalPages: 0, hasNextPage: false, hasPrevPage: false },
-    };
-  }
+    }),
+  );
 }
 
 /**
@@ -144,67 +230,51 @@ export async function getProducts(params: ProductQuery = {}): Promise<Paginated<
 export async function getCategoryProductCount(slug: string): Promise<number | null> {
   "use cache";
   cacheTag("products", "categories");
-  try {
-    const data = await get<Paginated<ProductCard>>(`/products${query({ category: slug, limit: 1 })}`);
-    cacheLife("minutes");
-    return data.meta.total;
-  } catch {
-    cacheLife(RETRY);
-    return null;
-  }
+  return remembered<number | null>(
+    `count:${slug}`,
+    "minutes",
+    async () => (await get<Paginated<ProductCard>>(`/products${query({ category: slug, limit: 1 })}`)).meta.total,
+    () => null,
+  );
 }
 
 /** One category (by slug). null when it doesn't exist. */
 export async function getCategory(slug: string): Promise<CategoryNode | null> {
   "use cache";
   cacheTag("categories");
-  try {
-    const data = await get<CategoryNode>(`/categories/${encodeURIComponent(slug)}`);
-    cacheLife("hours");
-    return data;
-  } catch (error) {
-    cacheLife(RETRY);
-    if (error instanceof NotFoundError || building) return null;
-    throw error;
-  }
+  return remembered<CategoryNode | null>(
+    `category:${slug}`,
+    "hours",
+    () => get<CategoryNode>(`/categories/${encodeURIComponent(slug)}`),
+    () => null,
+    () => {
+      lastGood.delete(`category:${slug}`);
+      return null;
+    },
+    true,
+  );
 }
 
 export async function getBrands(): Promise<Brand[]> {
   "use cache";
   cacheTag("brands");
-  try {
-    const data = await get<Brand[]>("/brands");
-    cacheLife("hours");
-    return data;
-  } catch {
-    cacheLife(RETRY);
-    return [];
-  }
+  return remembered("brands", "hours", () => get<Brand[]>("/brands"), () => []);
 }
 
 /** First page of approved reviews (for the product page and its JSON-LD rating). */
 export async function getProductReviews(productId: string): Promise<ReviewPage | null> {
   "use cache";
   cacheTag("reviews", `reviews:${productId}`);
-  try {
-    const data = await get<ReviewPage>(`/products/${encodeURIComponent(productId)}/reviews?limit=10`);
-    cacheLife("minutes");
-    return data;
-  } catch {
-    cacheLife(RETRY);
-    return null;
-  }
+  return remembered<ReviewPage | null>(
+    `reviews:${productId}`,
+    "minutes",
+    () => get<ReviewPage>(`/products/${encodeURIComponent(productId)}/reviews?limit=10`),
+    () => null,
+  );
 }
 
 export async function getPublicSettings(): Promise<PublicSettings> {
   "use cache";
   cacheTag("settings");
-  try {
-    const data = await get<PublicSettings>("/settings/public");
-    cacheLife("hours");
-    return data;
-  } catch {
-    cacheLife(RETRY);
-    return {};
-  }
+  return remembered("settings", "hours", () => get<PublicSettings>("/settings/public"), () => ({}));
 }
