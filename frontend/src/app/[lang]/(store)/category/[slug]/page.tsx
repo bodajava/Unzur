@@ -8,8 +8,8 @@ import { GridSkeleton } from "@/components/shop/product-grid";
 import { alternatesFor, localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { getDictionary, getLang } from "@/i18n/server";
-import { getCategories, getCategory, getCategoryProductCount } from "@/lib/api/server";
-import { englishOnly } from "@/lib/seo";
+import { getCategories, getCategory, getCategoryProductCount, getProducts } from "@/lib/api/server";
+import { englishOnly, productPhotos } from "@/lib/seo";
 
 /** Every category is prerendered; new ones are rendered on first visit and cached. */
 export async function generateStaticParams() {
@@ -20,17 +20,29 @@ export async function generateStaticParams() {
 
 export async function generateMetadata(props: PageProps<"/[lang]/category/[slug]">): Promise<Metadata> {
   const [{ slug }, lang] = await Promise.all([props.params, getLang()]);
-  const [category, count] = await Promise.all([getCategory(slug), getCategoryProductCount(slug)]);
+  const [category, count, products] = await Promise.all([
+    getCategory(slug),
+    getCategoryProductCount(slug),
+    getProducts({ category: slug, limit: 8, sort: "-createdAt" }),
+  ]);
   if (!category) return {};
   const t = await getDictionary(lang);
   // Search results are English only.
   const name = category.name;
+  const description = englishOnly(category.description) ?? `${name} by UNZUR, designed in Egypt. ${t.meta.description}`;
+  const images = productPhotos(products.items);
   return {
     title: `${name} in Egypt`,
-    description: englishOnly(category.description) ?? `${name} by UNZUR, designed in Egypt. ${t.meta.description}`,
+    description,
     keywords: [name, `${name} Egypt`, `UNZUR ${name}`, "UNZUR"],
     alternates: alternatesFor(lang, `/category/${slug}`),
-    openGraph: { title: name, url: localePath(lang, `/category/${slug}`) },
+    openGraph: {
+      title: name,
+      description,
+      url: localePath(lang, `/category/${slug}`),
+      ...(images.length ? { images } : {}),
+    },
+    twitter: { card: "summary_large_image", title: name, description, ...(images.length ? { images } : {}) },
     // No products yet: an empty grid reads as a "soft 404". Back in the index once it has pieces.
     ...(count === 0 ? { robots: { index: false, follow: true } } : {}),
   };

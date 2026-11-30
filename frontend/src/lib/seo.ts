@@ -1,3 +1,5 @@
+import type { ProductCard } from "@/lib/api/types";
+
 const ARABIC = /[؀-ۿ]/;
 
 /**
@@ -24,4 +26,15 @@ export function clip(text: string, max = 120): string {
   const sentence = cut.match(/^.*[.!?](?=\s)/)?.[0];
   if (sentence && sentence.length >= 40) return sentence;
   return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[\s,;:–—-]+$/, "")}…`;
+}
+
+/**
+ * The photos a listing page offers Google (and link previews): its current
+ * products' own photos, so they change with the dashboard. Without them Google
+ * picks a photo itself and can keep one from a product that is long gone.
+ */
+export function productPhotos(products: ProductCard[], max = 4): { url: string; alt: string }[] {
+  return products
+    .flatMap((p) => (p.primaryImage ? [{ url: p.primaryImage.url, alt: p.primaryImage.altText ?? p.name }] : []))
+    .slice(0, max);
 }

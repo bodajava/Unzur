@@ -168,18 +168,18 @@ export async function getBestSellers(limit = 8): Promise<ProductCard[]> {
   );
 }
 
-/** Every public product slug (sitemap). */
-export async function getAllProductSlugs(): Promise<{ slug: string; createdAt: string }[]> {
+/** Every public product slug, with its main photo (sitemap). */
+export async function getAllProductSlugs(): Promise<{ slug: string; createdAt: string; image?: string }[]> {
   "use cache";
   cacheTag("products");
   return remembered(
     "slugs",
     "hours",
     async () => {
-      const out: { slug: string; createdAt: string }[] = [];
+      const out: { slug: string; createdAt: string; image?: string }[] = [];
       for (let page = 1; page <= 50; page++) {
         const res = await get<Paginated<ProductCard>>(`/products?page=${page}&limit=100`);
-        out.push(...res.items.map((p) => ({ slug: p.slug, createdAt: p.createdAt })));
+        out.push(...res.items.map((p) => ({ slug: p.slug, createdAt: p.createdAt, image: p.primaryImage?.url })));
         if (!res.meta.hasNextPage) break;
       }
       return out;

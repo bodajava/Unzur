@@ -8,7 +8,7 @@ import { getDictionary, getLang } from "@/i18n/server";
 import { getBestSellers, getCategories, getPublicSettings } from "@/lib/api/server";
 import { Marquee } from "@/components/layout/marquee";
 import { marqueeLines } from "@/lib/promo";
-import { englishOnly } from "@/lib/seo";
+import { englishOnly, productPhotos } from "@/lib/seo";
 import { site } from "@/lib/site";
 
 export default async function HomePage() {
@@ -84,6 +84,13 @@ export default async function HomePage() {
     <>
       <JsonLd
         data={[
+          // The photo Google may show next to the home page: a current piece (link previews keep the brand card).
+          ...productPhotos(products, 1).map(({ url }) => ({
+            "@type": "WebPage",
+            "@id": `${site.url}${localePath(lang)}#webpage`,
+            url: `${site.url}${localePath(lang)}`,
+            primaryImageOfPage: { "@type": "ImageObject", url },
+          })),
           {
             "@type": "ItemList",
             name: t.meta.bestSellersList,

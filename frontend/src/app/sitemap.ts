@@ -8,6 +8,8 @@ type Entry = {
   changeFrequency: "daily" | "weekly";
   priority: number;
   lastModified?: string;
+  /** Current photos for Google Images; a deleted piece takes its photo out with it. */
+  images?: string[];
 };
 
 /** Every public page in both languages, each pointing at its translation (hreflang). */
@@ -19,7 +21,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const listedCategories = allCategories.filter((_, i) => counts[i] !== 0);
   const pages: Entry[] = [
     { path: "/", changeFrequency: "daily", priority: 1 },
-    { path: "/shop", changeFrequency: "daily", priority: 0.9 },
+    {
+      path: "/shop",
+      changeFrequency: "daily",
+      priority: 0.9,
+      images: products.flatMap((p) => (p.image ? [p.image] : [])),
+    },
     { path: "/about", changeFrequency: "weekly", priority: 0.7 },
     { path: "/contact", changeFrequency: "weekly", priority: 0.5 },
     { path: "/track", changeFrequency: "weekly", priority: 0.3 },
@@ -30,6 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.7,
       lastModified: p.createdAt,
+      images: p.image ? [p.image] : [],
     })),
   ];
 
@@ -39,5 +47,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: page.changeFrequency,
     priority: page.priority,
     ...(page.lastModified ? { lastModified: page.lastModified } : {}),
+    ...(page.images?.length ? { images: page.images } : {}),
   }));
 }

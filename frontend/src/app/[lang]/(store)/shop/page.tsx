@@ -5,15 +5,20 @@ import { ProductListing } from "@/components/shop/listing";
 import { GridSkeleton } from "@/components/shop/product-grid";
 import { alternatesFor, localePath } from "@/i18n/config";
 import { getDictionary, getLang } from "@/i18n/server";
+import { getProducts } from "@/lib/api/server";
+import { productPhotos } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
-  const t = await getDictionary(lang);
+  const [t, products] = await Promise.all([getDictionary(lang), getProducts({ limit: 8, sort: "-createdAt" })]);
+  const description = `${t.shop.intro} ${t.meta.description}`;
+  const images = productPhotos(products.items);
   return {
     title: t.shop.title,
-    description: `${t.shop.intro} ${t.meta.description}`,
+    description,
     alternates: alternatesFor(lang, "/shop"),
-    openGraph: { title: t.shop.title, url: localePath(lang, "/shop") },
+    openGraph: { title: t.shop.title, description, url: localePath(lang, "/shop"), ...(images.length ? { images } : {}) },
+    twitter: { card: "summary_large_image", title: t.shop.title, description, ...(images.length ? { images } : {}) },
   };
 }
 
