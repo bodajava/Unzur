@@ -18,7 +18,7 @@ import type { Dictionary } from "@/i18n/dictionaries/en";
 import { getDictionary, getLang } from "@/i18n/server";
 import { getAllProductSlugs, getProduct, getProductReviews } from "@/lib/api/server";
 import type { ProductDetail, ReviewPage } from "@/lib/api/types";
-import { englishOnly, noSnippet } from "@/lib/seo";
+import { clip, englishOnly, noSnippet } from "@/lib/seo";
 import { site } from "@/lib/site";
 
 type Props = PageProps<"/[lang]/products/[slug]">;
@@ -37,9 +37,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const category = product.category.name;
   const price = (product.salePrice ?? product.basePrice) / 100;
   // Search snippet, English only: what it is, then brand, place and price.
-  const english = englishOnly(product.shortDescription) ?? englishOnly(product.description)?.slice(0, 120);
+  const english = englishOnly(product.shortDescription) ?? englishOnly(product.description);
   const description = [
-    `${product.name}: ${english ? english.replace(/\.?\s*$/, ".") : "Creative Decor cool Lighting."}`,
+    `${product.name}: ${english ? clip(english) : "Creative Decor cool Lighting."}`,
     `Designed by UNZUR in Egypt. EGP ${price.toLocaleString("en-US")}.`,
   ].join(" ");
   const images = product.images.map((img) => ({ url: img.url, alt: img.altText ?? c.name }));
