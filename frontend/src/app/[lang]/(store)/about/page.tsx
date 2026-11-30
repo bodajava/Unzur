@@ -47,7 +47,7 @@ export default async function AboutPage() {
         <h1 className="display mt-4 text-[clamp(2.6rem,7vw,5.5rem)]">{t.footer.about}</h1>
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink/85">{t.concept.intro}</p>
 
-        <div className="mt-14 border-t border-ink/12 pt-12">
+        <div data-nosnippet="" className="mt-14 border-t border-ink/12 pt-12">
           <p lang="ar" dir="rtl" className="text-[clamp(1.25rem,2.4vw,2rem)] font-medium leading-[1.8] text-ink">
             {t.concept.body}
           </p>

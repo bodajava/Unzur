@@ -378,7 +378,7 @@ export const legal: Record<Locale, Record<LegalSlug, LegalDoc>> = {
       sections: [
         {
           heading: "About the store",
-          body: ["UNZUR (أنظر) is an Egyptian furniture and lighting design brand. This site is the brand's official store."],
+          body: ["UNZUR is an Egyptian furniture and lighting design brand. This site is the brand's official store."],
         },
         {
           heading: "Prices",

@@ -8,6 +8,7 @@ import { getDictionary, getLang } from "@/i18n/server";
 import { getBestSellers, getCategories, getPublicSettings } from "@/lib/api/server";
 import { Marquee } from "@/components/layout/marquee";
 import { marqueeLines } from "@/lib/promo";
+import { englishOnly } from "@/lib/seo";
 import { site } from "@/lib/site";
 
 export default async function HomePage() {
@@ -59,7 +60,7 @@ export default async function HomePage() {
       name: p.name,
       url,
       ...(p.primaryImage ? { image: p.primaryImage.url } : {}),
-      ...(p.shortDescription ? { description: p.shortDescription } : {}),
+      description: englishOnly(p.shortDescription) ?? `${p.name} by UNZUR. Creative Decor cool Lighting.`,
       brand: { "@type": "Brand", name: p.brand?.name ?? site.name },
       offers,
     };

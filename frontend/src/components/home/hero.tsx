@@ -257,7 +257,7 @@ export function Hero({ words }: { words: string[] }) {
       {/* Bottom: a quiet cue to scroll */}
       <div data-depart className="absolute inset-x-0 bottom-7 flex flex-col items-center gap-1.5 text-on-hero/85">
         <p data-cue lang="ar" className="text-sm sm:text-base">
-          {SCROLL_CUE}
+          <span data-nosnippet="">{SCROLL_CUE}</span>
         </p>
         <span data-cue aria-hidden className="text-lg motion-safe:animate-bounce">
           ↓

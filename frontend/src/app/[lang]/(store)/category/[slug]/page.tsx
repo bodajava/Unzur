@@ -9,6 +9,7 @@ import { alternatesFor, localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { getDictionary, getLang } from "@/i18n/server";
 import { getCategories, getCategory, getCategoryProductCount } from "@/lib/api/server";
+import { englishOnly } from "@/lib/seo";
 
 /** Every category is prerendered; new ones are rendered on first visit and cached. */
 export async function generateStaticParams() {
@@ -22,14 +23,12 @@ export async function generateMetadata(props: PageProps<"/[lang]/category/[slug]
   const [category, count] = await Promise.all([getCategory(slug), getCategoryProductCount(slug)]);
   if (!category) return {};
   const t = await getDictionary(lang);
-  const name = localized(lang, category.name, category.nameAr);
-  const ar = category.nameAr ? ` (${category.nameAr})` : "";
+  // Search results are English only.
+  const name = category.name;
   return {
-    title: `${name}${ar} in Egypt`,
-    description:
-      localized(lang, category.description, category.descriptionAr) ??
-      `${name}${ar} by UNZUR (أنظر), designed and made in Egypt. ${t.meta.description}`,
-    keywords: [name, ...(category.nameAr ? [category.nameAr, `${category.nameAr} مصر`] : []), `${name} Egypt`, `UNZUR ${name}`, "أنظر"],
+    title: `${name} in Egypt`,
+    description: englishOnly(category.description) ?? `${name} by UNZUR, designed in Egypt. ${t.meta.description}`,
+    keywords: [name, `${name} Egypt`, `UNZUR ${name}`, "UNZUR"],
     alternates: alternatesFor(lang, `/category/${slug}`),
     openGraph: { title: name, url: localePath(lang, `/category/${slug}`) },
     // No products yet: an empty grid reads as a "soft 404". Back in the index once it has pieces.

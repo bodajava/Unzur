@@ -30,7 +30,7 @@ export default async function Image() {
           fontFamily: "Gothic",
         }}
       >
-        <div style={{ fontSize: 30, color: "#a7b6ff", letterSpacing: 2 }}>SCULPTURAL FURNITURE &amp; LIGHTING</div>
+        <div style={{ fontSize: 30, color: "#a7b6ff", letterSpacing: 2 }}>CREATIVE DECOR COOL LIGHTING</div>
         <img
           src={logo}
           alt=""

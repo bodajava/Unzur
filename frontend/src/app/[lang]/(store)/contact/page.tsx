@@ -36,7 +36,7 @@ export default async function ContactPage() {
                       {c.address}
                     </span>
                     {c.addressAr && (
-                      <span lang="ar" dir="rtl" className="mt-0.5 block text-sm text-muted">
+                      <span lang="ar" dir="rtl" data-nosnippet="" className="mt-0.5 block text-sm text-muted">
                         {c.addressAr}
                       </span>
                     )}

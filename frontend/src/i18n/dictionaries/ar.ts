@@ -4,9 +4,9 @@ import type { Dictionary } from "./en";
 export const ar: Dictionary = {
   locale: "ar",
   meta: {
-    title: "أنظر UNZUR — Creative Decor cool Lighting",
+    title: "UNZUR — Creative Decor cool Lighting",
     description:
-      "أنظر يصمّم أثاثًا وإضاءة نحتية تستلهم أشكالها من العمارة والخيال. تسوّق كراسي وطاولات ورفوف وأباجورات صُنعت لتُرى.",
+      "Creative Decor cool Lighting by UNZUR. Pieces shaped by architecture and imagination: shop decor, lamps and lights made to be looked at.",
     bestSellersList: "الأكثر مبيعًا في أنظر",
   },
   common: {

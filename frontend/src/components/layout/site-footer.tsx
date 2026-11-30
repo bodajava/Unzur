@@ -42,6 +42,8 @@ export async function SiteFooter() {
 
   return (
     <footer lang="ar" dir="rtl" className="overflow-hidden bg-page px-6 pt-24 text-ink sm:px-10 lg:px-14">
+      {/* Arabic footer: shown to shoppers, not quoted in (English) search results. */}
+      <div data-nosnippet="">
       <Reveal className="mx-auto grid max-w-[90rem] gap-12 border-t border-ink/15 pt-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div data-reveal className="max-w-sm">
           <h2 className={column}>{t.newsletter.title}</h2>
@@ -159,6 +161,7 @@ export async function SiteFooter() {
         <span>{t.common.tagline}</span>
       </div>
       <Logo idle className="mx-auto mt-8 block h-auto w-full max-w-[90rem] text-ink dark:text-blue dark:drop-shadow-[0_0_40px_rgba(27,68,255,0.45)]" />
+      </div>
     </footer>
   );
 }

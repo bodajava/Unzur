@@ -18,6 +18,7 @@ import type { Dictionary } from "@/i18n/dictionaries/en";
 import { getDictionary, getLang } from "@/i18n/server";
 import { getAllProductSlugs, getProduct, getProductReviews } from "@/lib/api/server";
 import type { ProductDetail, ReviewPage } from "@/lib/api/types";
+import { englishOnly, noSnippet } from "@/lib/seo";
 import { site } from "@/lib/site";
 
 type Props = PageProps<"/[lang]/products/[slug]">;
@@ -35,30 +36,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const c = copyOf(product, lang);
   const category = product.category.name;
   const price = (product.salePrice ?? product.basePrice) / 100;
-  // Search snippet: what it is in English, the Arabic line people search with, then brand, place and price.
-  const english = product.shortDescription ?? product.description?.slice(0, 120);
-  const arabic = product.shortDescriptionAr ?? product.descriptionAr?.slice(0, 120);
+  // Search snippet, English only: what it is, then brand, place and price.
+  const english = englishOnly(product.shortDescription) ?? englishOnly(product.description)?.slice(0, 120);
   const description = [
-    `${product.name}${english ? `: ${english.replace(/\.?\s*$/, ".")}` : ` — ${category.toLowerCase()} by UNZUR.`}`,
-    arabic,
-    `Designed by UNZUR (أنظر) in Egypt. EGP ${price.toLocaleString("en-US")}.`,
-  ]
-    .filter(Boolean)
-    .join(" ");
+    `${product.name}: ${english ? english.replace(/\.?\s*$/, ".") : "Creative Decor cool Lighting."}`,
+    `Designed by UNZUR in Egypt. EGP ${price.toLocaleString("en-US")}.`,
+  ].join(" ");
   const images = product.images.map((img) => ({ url: img.url, alt: img.altText ?? c.name }));
   return {
     title: `${c.name} — ${category}`,
     description,
-    keywords: [
-      product.name,
-      ...(product.nameAr ? [product.nameAr] : []),
-      `${product.name} UNZUR`,
-      category,
-      ...(product.category.nameAr ? [product.category.nameAr, `${product.category.nameAr} أنظر`] : []),
-      `${category} Egypt`,
-      "UNZUR",
-      "أنظر",
-    ],
+    keywords: [product.name, `${product.name} UNZUR`, category, `${category} Egypt`, "UNZUR"],
     alternates: alternatesFor(lang, `/products/${slug}`),
     openGraph: {
       type: "website",
@@ -101,7 +89,10 @@ function productJsonLd(product: ProductDetail, reviews: ReviewPage | null, url: 
     "@context": "https://schema.org",
     "@type": "Product",
     name: c.name,
-    description: c.description ?? c.short ?? undefined,
+    description:
+      englishOnly(product.description) ??
+      englishOnly(product.shortDescription) ??
+      `${product.name} by UNZUR. Creative Decor cool Lighting.`,
     sku: product.sku,
     url,
     image: product.images.map((i) => i.url),
@@ -132,7 +123,7 @@ function productJsonLd(product: ProductDetail, reviews: ReviewPage | null, url: 
 
 function Paragraphs({ text, lang }: { text: string; lang?: string }) {
   return (
-    <div lang={lang} dir="auto" className="space-y-4 leading-relaxed text-ink/85 rtl:text-right">
+    <div lang={lang} dir="auto" data-nosnippet={noSnippet(text)} className="space-y-4 leading-relaxed text-ink/85 rtl:text-right">
       {text
         .split(/\n{2,}/)
         .filter(Boolean)
@@ -187,7 +178,7 @@ async function ProductView({ lang, t, params }: { lang: Locale; t: Dictionary; p
           </h1>
           {c.short && (
             <p lang={c.shortLang} dir="auto" className="mt-4 max-w-md text-lg leading-snug text-ink/80 rtl:text-right">
-              {c.short}
+              <span data-nosnippet={noSnippet(c.short)}>{c.short}</span>
             </p>
           )}
 

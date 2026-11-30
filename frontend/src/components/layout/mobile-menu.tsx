@@ -61,7 +61,7 @@ export function MobileMenu({
           ))}
         </ul>
         <p lang="ar" dir="rtl" className="mt-10 text-pale/80">
-          {t.common.tagline}
+          <span data-nosnippet="">{t.common.tagline}</span>
         </p>
       </nav>
     </div>

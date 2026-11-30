@@ -6,6 +6,7 @@ import { useI18n } from "@/i18n/client";
 import { fmt, formatPrice, isFallback, localized, plural } from "@/i18n/format";
 import { Stars } from "@/components/product/review-section";
 import type { ProductCard as Product } from "@/lib/api/types";
+import { noSnippet } from "@/lib/seo";
 import { QuickAdd } from "./quick-add";
 
 /** Initials stand in for a missing photo, set in the display face. */
@@ -81,7 +82,7 @@ export function ProductCard({
         </h3>
         {short && (
           <p lang={product.shortDescriptionAr ? "ar" : "en"} dir="auto" className="mt-1 truncate text-sm text-muted">
-            {short}
+            <span data-nosnippet={noSnippet(short)}>{short}</span>
           </p>
         )}
       </Link>

@@ -54,7 +54,7 @@ export function Concept() {
             {t.footer.about} {t.common.arrow}
           </Link>
         </div>
-        <div className="lg:col-span-8">
+        <div data-nosnippet="" className="lg:col-span-8">
           <p
             lang={bodyLang}
             dir={bodyLang === "ar" ? "rtl" : undefined}
