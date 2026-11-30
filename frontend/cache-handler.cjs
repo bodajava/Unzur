@@ -10,6 +10,7 @@
 //   refreshTags -> read that hash (at most once a second) into Next's shared
 //                  tags manifest, which both "use cache" and page caches check.
 // Without UPSTASH_* env vars it behaves exactly like the built-in handler.
+const { AsyncLocalStorage } = require("node:async_hooks");
 const https = require("node:https");
 const { createDefaultCacheHandler } = require("next/dist/server/lib/cache-handlers/default");
 const { tagsManifest } = require("next/dist/server/lib/incremental-cache/tags-manifest.external");
@@ -21,6 +22,16 @@ const REDIS_URL = ENABLED ? process.env.UPSTASH_REDIS_REST_URL : undefined;
 const REDIS_TOKEN = ENABLED ? process.env.UPSTASH_REDIS_REST_TOKEN : undefined;
 const HASH = "next:tags";
 const SYNC_EVERY_MS = 1000;
+
+/**
+ * Runs a function outside the page or route being rendered. Next.js calls
+ * refreshTags() in the middle of a prerender, where reading the clock
+ * (Date.now) counts as "dynamic" and aborts it: /sitemap.xml could never
+ * refresh, and returned a 500 whenever its old copy had expired (after an
+ * hour, or after a dashboard edit). This file loads before any render, so the
+ * context captured here belongs to none.
+ */
+const outsideRender = AsyncLocalStorage.snapshot();
 
 let lastSync = 0;
 let syncing = Promise.resolve();
@@ -70,32 +81,35 @@ function merge(tag, remote) {
   tagsManifest.set(tag, merged);
 }
 
+/** Reads the shared invalidations, at most once a second. */
+async function syncTags() {
+  if (!REDIS_URL || !REDIS_TOKEN) return;
+  const now = Date.now();
+  if (now - lastSync < SYNC_EVERY_MS) return syncing;
+  lastSync = now;
+  syncing = (async () => {
+    try {
+      const flat = (await redis(["HGETALL", HASH])) || [];
+      for (let i = 0; i < flat.length; i += 2) {
+        try {
+          merge(flat[i], JSON.parse(flat[i + 1]));
+        } catch {
+          /* skip a malformed value */
+        }
+      }
+    } catch {
+      /* Redis unreachable: keep serving with what this process knows */
+    }
+  })();
+  return syncing;
+}
+
 module.exports = {
   get: (cacheKey, softTags) => base.get(cacheKey, softTags),
   set: (cacheKey, pendingEntry) => base.set(cacheKey, pendingEntry),
   getExpiration: (tags) => base.getExpiration(tags),
 
-  async refreshTags() {
-    if (!REDIS_URL || !REDIS_TOKEN) return;
-    const now = Date.now();
-    if (now - lastSync < SYNC_EVERY_MS) return syncing;
-    lastSync = now;
-    syncing = (async () => {
-      try {
-        const flat = (await redis(["HGETALL", HASH])) || [];
-        for (let i = 0; i < flat.length; i += 2) {
-          try {
-            merge(flat[i], JSON.parse(flat[i + 1]));
-          } catch {
-            /* skip a malformed value */
-          }
-        }
-      } catch {
-        /* Redis unreachable: keep serving with what this process knows */
-      }
-    })();
-    return syncing;
-  },
+  refreshTags: () => outsideRender(syncTags),
 
   async updateTags(tags, durations) {
     await base.updateTags(tags, durations);
