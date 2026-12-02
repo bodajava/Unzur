@@ -61,7 +61,7 @@ export function TrendChart({ points, lang, label, granularity = "day" }: { point
         })}
         <line x1="0" x2={W} y1={H - pad.bottom} y2={H - pad.bottom} className="stroke-ink/25" strokeWidth="1" vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="mt-1 flex justify-between text-[0.7rem] text-muted tabular-nums" aria-hidden>
+      <div className="mt-1 flex justify-between text-xs text-muted tabular-nums" aria-hidden>
         {ticks.map((i) => (
           <span key={i}>{day(points[i].period)}</span>
         ))}

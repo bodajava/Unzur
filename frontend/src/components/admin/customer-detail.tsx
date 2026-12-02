@@ -47,7 +47,7 @@ export function CustomerDetail({ identifier }: { identifier: string }) {
         <>
           <div className="mt-4 mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h1 lang="en" dir="auto" className="display text-[clamp(2rem,5vw,3.6rem)]">
+              <h1 lang="en" dir="auto" className="display text-[clamp(2rem,4vw,3rem)]">
                 {c.name || c.email}
               </h1>
               <p className="mt-2 text-sm text-muted">
@@ -143,16 +143,16 @@ export function CustomerDetail({ identifier }: { identifier: string }) {
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <a href={`mailto:${c.email}`} className="rounded-full border border-ink/20 px-3.5 py-1.5 text-xs font-semibold hover:border-ink">
+                  <a href={`mailto:${c.email}`} className="rounded-full border border-ink/20 px-4 py-2 text-xs font-semibold hover:border-ink">
                     {tc.email}
                   </a>
                   {phone && (
-                    <a href={`tel:${phone}`} className="rounded-full border border-ink/20 px-3.5 py-1.5 text-xs font-semibold hover:border-ink">
+                    <a href={`tel:${phone}`} className="rounded-full border border-ink/20 px-4 py-2 text-xs font-semibold hover:border-ink">
                       {tc.call}
                     </a>
                   )}
                   {whatsapp && (
-                    <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="rounded-full border border-ink/20 px-3.5 py-1.5 text-xs font-semibold hover:border-ink">
+                    <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="rounded-full border border-ink/20 px-4 py-2 text-xs font-semibold hover:border-ink">
                       {tc.whatsapp}
                     </a>
                   )}
@@ -178,7 +178,7 @@ export function CustomerDetail({ identifier }: { identifier: string }) {
                     <li key={a.id}>
                       <p className="font-semibold">
                         {a.label}
-                        {a.isDefault && <span className="ms-2 rounded-full bg-ink/8 px-2 py-0.5 text-[0.65rem] font-normal">{tc.default}</span>}
+                        {a.isDefault && <span className="ms-2 rounded-full bg-ink/8 px-2 py-1 text-xs font-normal">{tc.default}</span>}
                       </p>
                       <p className="text-muted">
                         {[a.street, a.building && `#${a.building}`, a.floor, a.apartment].filter(Boolean).join(", ")}

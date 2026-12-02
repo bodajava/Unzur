@@ -25,7 +25,7 @@ function Delta({ value }: { value: number | null }) {
 
 function Kpi({ label, value, sub, delta }: { label: string; value: string; sub?: string; delta?: number | null }) {
   return (
-    <div className="rounded-2xl bg-panel p-5 dark:ring-1 dark:ring-white/8">
+    <div className="rounded-2xl bg-panel p-5 sm:p-6 dark:ring-1 dark:ring-white/8">
       <p className="eyebrow text-muted">{label}</p>
       <p className="mt-3 text-[clamp(1.6rem,2.6vw,2.2rem)] font-semibold tabular-nums">{value}</p>
       <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
@@ -65,7 +65,7 @@ export function OverviewView() {
       {/* Alerts on this device for new orders, messages and low stock. */}
       <PushToggle audience="staff" className="mb-6 rounded-2xl border border-ink/10 px-5 py-4" />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
         {o ? (
           <>
             <Kpi label={tt.revenue} value={formatPrice(o.totalRevenue, lang)} delta={o.deltas.revenue} sub={fmt(tt.vsPrev, { days })} />
@@ -103,13 +103,13 @@ export function OverviewView() {
               {insights.data.slice(0, 5).map((i, n) => (
                 <li key={n}>
                   <span
-                    className={`eyebrow rounded-full px-2 py-0.5 text-[0.6rem] ${
+                    className={`eyebrow rounded-full px-2 py-1 text-xs ${
                       i.severity === "HIGH" ? "bg-[#d1342f]/12 text-[#b02a26]" : i.severity === "MEDIUM" ? "bg-[#f5b301]/15 text-[#a87900]" : "bg-ink/8 text-muted"
                     }`}
                   >
                     {tt.severity[i.severity]}
                   </span>
-                  <p lang="en" dir="ltr" className="mt-1.5 text-sm font-semibold rtl:text-right">
+                  <p lang="en" dir="ltr" className="mt-2 text-sm font-semibold rtl:text-right">
                     {i.title}
                   </p>
                   <p lang="en" dir="ltr" className="text-xs text-muted rtl:text-right">
@@ -155,7 +155,7 @@ export function OverviewView() {
             lowStock.data.length ? (
               <ul className="divide-y divide-ink/10">
                 {lowStock.data.map((item) => (
-                  <li key={`${item.productId}-${item.variantId}`} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                  <li key={`${item.productId}-${item.variantId}`} className="flex items-center justify-between gap-3 py-3 text-sm">
                     <span className="min-w-0">
                       <span lang="en" className="block truncate font-semibold">
                         {localized(lang, item.name, item.nameAr)}

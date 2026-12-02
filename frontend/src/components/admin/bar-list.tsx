@@ -20,14 +20,14 @@ export function BarList({ rows, caption }: { rows: BarRow[]; caption: string }) 
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
     <>
-      <ul className="space-y-3.5" aria-hidden>
+      <ul className="space-y-4" aria-hidden>
         {rows.map((r) => (
           <li key={r.key} title={[typeof r.label === "string" ? r.label : "", r.valueText, r.sub].filter(Boolean).join(" · ")}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <span className="min-w-0 truncate">{r.label}</span>
               <span className="shrink-0 font-semibold tabular-nums">{r.valueText}</span>
             </div>
-            <div className="mt-1.5 h-2 rounded-full bg-ink/8">
+            <div className="mt-2 h-2 rounded-full bg-ink/8">
               <div
                 className="h-full rounded-full bg-blue transition-[width] duration-700 ease-float"
                 style={{ width: `${Math.max(r.value > 0 ? 1.5 : 0, (r.value / max) * 100)}%` }}

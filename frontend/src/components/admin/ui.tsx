@@ -19,7 +19,7 @@ export function Panel({ title, action, children, className = "" }: { title?: str
 export function PageTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <h1 className="display text-[clamp(2.4rem,6vw,4.5rem)]">{children}</h1>
+      <h1 className="display text-[clamp(2rem,4vw,3rem)]">{children}</h1>
       {aside}
     </div>
   );

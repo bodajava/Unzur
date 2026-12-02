@@ -25,7 +25,7 @@ interface Draft {
 }
 
 const input =
-  "mt-1.5 w-full rounded-xl border border-ink/20 bg-transparent px-3.5 py-2.5 text-sm focus:border-ink focus:outline-none aria-[invalid=true]:border-[#d1342f]";
+  "mt-2 w-full rounded-xl border border-ink/20 bg-transparent px-4 py-2.5 text-sm focus:border-ink focus:outline-none aria-[invalid=true]:border-[#d1342f]";
 
 function Editor({
   kind,
@@ -119,7 +119,7 @@ function Editor({
         )}
         <div className="text-sm font-semibold">
           {kind === "categories" ? tc.image : tc.logo}
-          <div className="mt-1.5 flex items-center gap-3">
+          <div className="mt-2 flex items-center gap-3">
             {(preview || current) && (
               <span className="relative block size-12 overflow-hidden rounded-lg bg-panel">
                 {preview ? (
@@ -220,7 +220,7 @@ export function TaxonomyManager({ kind }: { kind: Taxonomy }) {
                 ) : (
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-canvas/70">
-                      {img ? <Image src={img} alt="" fill sizes="40px" className="object-cover" /> : <span lang="en" className="display text-[0.6rem] text-soft">{item.name.slice(0, 2)}</span>}
+                      {img ? <Image src={img} alt="" fill sizes="40px" className="object-cover" /> : <span lang="en" className="display text-xs text-soft">{item.name.slice(0, 2)}</span>}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">

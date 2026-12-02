@@ -77,7 +77,7 @@ export function OrdersList() {
   }, [search]);
 
   const select =
-    "rounded-full border border-ink/20 bg-transparent py-2 ps-3.5 pe-8 text-sm hover:border-ink/50 focus:border-ink focus:outline-none";
+    "rounded-full border border-ink/20 bg-transparent py-2 ps-4 pe-8 text-sm hover:border-ink/50 focus:border-ink focus:outline-none";
   const data = orders.data;
   const filtered = !!(query.search || query.status || query.paymentStatus || query.paymentMethod || query.fromDate || query.toDate || query.customer);
   /** The customer page key: their account, or the email on a guest order. */
@@ -188,7 +188,7 @@ export function OrdersList() {
                 <thead>
                   <tr className="border-b border-ink/10 text-start text-xs text-muted">
                     {[to.col.order, to.col.date, to.col.customer, to.col.items, to.col.total, to.col.payment, to.col.status].map((h, i) => (
-                      <th key={h} scope="col" className={`px-5 py-3.5 font-semibold ${i === 3 || i === 4 ? "text-end" : "text-start"}`}>
+                      <th key={h} scope="col" className={`px-5 py-3 font-semibold ${i === 3 || i === 4 ? "text-end" : "text-start"}`}>
                         {h}
                       </th>
                     ))}
@@ -197,13 +197,13 @@ export function OrdersList() {
                 <tbody className="divide-y divide-ink/8">
                   {data.items.map((o) => (
                     <tr key={o.id} className="cursor-pointer transition-colors hover:bg-ink/[0.04]" onClick={() => router.push(href(`/admin/orders/${o.id}`))}>
-                      <td className="px-5 py-3.5">
+                      <td className="px-5 py-3">
                         <Link href={href(`/admin/orders/${o.id}`)} dir="ltr" className="font-semibold hover:underline" onClick={(e) => e.stopPropagation()}>
                           {o.orderNumber}
                         </Link>
                       </td>
-                      <td className="px-5 py-3.5 whitespace-nowrap text-muted">{formatDateTime(o.createdAt, lang)}</td>
-                      <td className="max-w-[16rem] px-5 py-3.5">
+                      <td className="px-5 py-3 whitespace-nowrap text-muted">{formatDateTime(o.createdAt, lang)}</td>
+                      <td className="max-w-[16rem] px-5 py-3">
                         <Link
                           href={href(`/admin/customers/${encodeURIComponent(customerKey(o))}`)}
                           onClick={(e) => e.stopPropagation()}
@@ -215,13 +215,13 @@ export function OrdersList() {
                           {o.customerEmail}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-end tabular-nums">{o.itemCount}</td>
-                      <td className="px-5 py-3.5 text-end font-semibold whitespace-nowrap tabular-nums">{formatPrice(o.totalAmount, lang)}</td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-5 py-3 text-end tabular-nums">{o.itemCount}</td>
+                      <td className="px-5 py-3 text-end font-semibold whitespace-nowrap tabular-nums">{formatPrice(o.totalAmount, lang)}</td>
+                      <td className="px-5 py-3">
                         <span className="block text-xs">{t.paymentMethod[o.paymentMethod]}</span>
                         <PaymentStatusText status={o.paymentStatus} />
                       </td>
-                      <td className="px-5 py-3.5">
+                      <td className="px-5 py-3">
                         <OrderStatusBadge status={o.status} />
                       </td>
                     </tr>

@@ -74,7 +74,7 @@ export function OrderQueue() {
                   <h3 id={`queue-${status}`} className="text-sm font-semibold">
                     {tt.stage[status]}
                   </h3>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${count ? "bg-blue text-haze" : "bg-ink/8 text-muted"}`}>
+                  <span className={`rounded-full px-2 py-1 text-xs font-semibold tabular-nums ${count ? "bg-blue text-haze" : "bg-ink/8 text-muted"}`}>
                     {query.data ? count : "…"}
                   </span>
                 </div>

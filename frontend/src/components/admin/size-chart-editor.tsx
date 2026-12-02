@@ -147,12 +147,12 @@ export function SizeChartEditor({ productId, chart }: { productId: string; chart
             }}
             className={input}
           />
-          <p className="mt-1.5 text-xs text-muted">{ts.buttonHint}</p>
+          <p className="mt-2 text-xs text-muted">{ts.buttonHint}</p>
         </div>
 
         <div>
           <p className="text-sm font-semibold">{ts.choices}</p>
-          <p className="mt-0.5 text-xs text-muted">{ts.choicesHint}</p>
+          <p className="mt-1 text-xs text-muted">{ts.choicesHint}</p>
           <ul className="mt-4 grid gap-4 sm:grid-cols-2">
             {choices.map((c, i) => {
               const src = c.preview ?? c.url;

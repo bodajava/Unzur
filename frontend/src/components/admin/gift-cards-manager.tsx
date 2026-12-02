@@ -10,7 +10,7 @@ import { errorMessage } from "@/lib/api/errors";
 import { MONEY, toPiasters } from "./money";
 import { Panel, Skeleton } from "./ui";
 
-const field = "mt-1.5 w-full rounded-xl border border-ink/20 bg-transparent px-3.5 py-2.5 text-sm focus:border-ink focus:outline-none aria-[invalid=true]:border-[#d1342f]";
+const field = "mt-2 w-full rounded-xl border border-ink/20 bg-transparent px-4 py-2.5 text-sm focus:border-ink focus:outline-none aria-[invalid=true]:border-[#d1342f]";
 
 function IssueForm({ onDone }: { onDone: () => void }) {
   const { t } = useI18n();
@@ -80,7 +80,7 @@ function Row({ card }: { card: AdminGiftCard }) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
       <span dir="ltr" className="font-mono font-semibold tracking-wide">{card.code ?? <span className="font-sans text-xs font-normal text-muted">{tm.hiddenCode}</span>}</span>
-      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${card.isActive ? "bg-[#1f9d55]/14 text-[#16773f] dark:text-[#7ee2a8]" : "bg-ink/8 text-muted"}`}>
+      <span className={`rounded-full px-2 py-1 text-xs font-semibold ${card.isActive ? "bg-[#1f9d55]/14 text-[#16773f] dark:text-[#7ee2a8]" : "bg-ink/8 text-muted"}`}>
         {unpaid ? tm.unpaid : card.isActive ? tm.active : tm.status.INACTIVE}
       </span>
       <span className="text-sm tabular-nums">

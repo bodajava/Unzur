@@ -55,7 +55,7 @@ const fromCoupon = (c?: Coupon): Draft => ({
   isActive: c?.isActive ?? true,
 });
 
-const field = "mt-1.5 w-full rounded-xl border border-ink/20 bg-transparent px-3.5 py-2.5 text-sm focus:border-ink focus:outline-none aria-[invalid=true]:border-[#d1342f]";
+const field = "mt-2 w-full rounded-xl border border-ink/20 bg-transparent px-4 py-2.5 text-sm focus:border-ink focus:outline-none aria-[invalid=true]:border-[#d1342f]";
 
 function CouponEditor({ coupon, onDone }: { coupon?: Coupon; onDone: () => void }) {
   const { t } = useI18n();
@@ -260,7 +260,7 @@ export function CouponsManager() {
                 <>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <span dir="ltr" className="font-mono text-base font-semibold tracking-wide">{c.code}</span>
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_TONE[c.status]}`}>{tm.status[c.status]}</span>
+                    <span className={`rounded-full px-2 py-1 text-xs font-semibold ${STATUS_TONE[c.status]}`}>{tm.status[c.status]}</span>
                     <span className="text-sm font-semibold tabular-nums">{valueText(c)}</span>
                     <span className="text-xs text-muted">
                       {c.usageLimit ? fmt(tm.usedOf, { used: c.usedCount, limit: c.usageLimit }) : fmt(tm.used, { used: c.usedCount })}

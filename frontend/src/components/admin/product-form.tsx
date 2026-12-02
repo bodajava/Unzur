@@ -69,7 +69,7 @@ function Field({ id, label, hint, error, children, className = "" }: { id: strin
         {label}
       </label>
       {children}
-      {error ? <p className="mt-1.5 text-xs font-semibold text-[#d1342f]">{error}</p> : hint ? <p className="mt-1.5 text-xs text-muted">{hint}</p> : null}
+      {error ? <p className="mt-2 text-xs font-semibold text-[#d1342f]">{error}</p> : hint ? <p className="mt-2 text-xs text-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -268,7 +268,7 @@ export function ProductForm({
         {t.common.arrow === "→" ? "←" : "→"} {tp.back}
       </Link>
       <div className="mt-4 mb-8 flex flex-wrap items-end justify-between gap-4">
-        <h1 lang={product ? "en" : undefined} className="display text-[clamp(2rem,5vw,3.6rem)]">
+        <h1 lang={product ? "en" : undefined} className="display text-[clamp(2rem,4vw,3rem)]">
           {product ? localized(lang, product.name, product.nameAr) : tp.newTitle}
         </h1>
         {product && !product.deletedAt && (
@@ -310,7 +310,7 @@ export function ProductForm({
                 </Field>
                 <div className="sm:col-span-2 rounded-xl border border-ink/12 p-4">
                   <p className="text-sm font-semibold">{tp.arabicTitle}</p>
-                  <p className="mt-0.5 text-xs text-muted">{tp.arabicHint}</p>
+                  <p className="mt-1 text-xs text-muted">{tp.arabicHint}</p>
                   <div className="mt-4 grid gap-5">
                     <Field id={id("nameAr")} label={tp.nameAr}>
                       <input id={id("nameAr")} lang="ar" dir="rtl" value={f.nameAr} onChange={set("nameAr")} className={input} />
@@ -352,7 +352,7 @@ export function ProductForm({
                     <li key={img.id} className={`overflow-hidden rounded-xl bg-canvas/70 ${gone ? "opacity-40" : ""}`}>
                       <div className="relative aspect-[4/5]">
                         <Image src={img.url} alt={img.altText ?? ""} fill sizes="200px" className="object-cover" />
-                        {isCover && <span className="eyebrow absolute start-2 top-2 rounded-full bg-blue px-2 py-0.5 text-[0.6rem] text-haze">{tp.cover}</span>}
+                        {isCover && <span className="eyebrow absolute start-2 top-2 rounded-full bg-blue px-2 py-1 text-xs text-haze">{tp.cover}</span>}
                       </div>
                       <div className="flex flex-wrap items-center gap-1 p-2 text-xs">
                         {!gone && !isCover && (
@@ -376,7 +376,7 @@ export function ProductForm({
                     <div className="relative aspect-[4/5]">
                       {/* eslint-disable-next-line @next/next/no-img-element -- local preview (blob: URL) */}
                       <img src={a.url} alt="" className="absolute inset-0 size-full object-cover" />
-                      <span className="eyebrow absolute start-2 top-2 rounded-full bg-canvas/90 px-2 py-0.5 text-[0.6rem]">{tp.newBadge}</span>
+                      <span className="eyebrow absolute start-2 top-2 rounded-full bg-canvas/90 px-2 py-1 text-xs">{tp.newBadge}</span>
                     </div>
                     <div className="flex p-2 text-xs">
                       <button type="button" onClick={() => photos.drop(i)} className="ms-auto rounded-full px-2 py-1 text-[#b02a26] hover:bg-[#d1342f]/8 dark:text-[#ff8f8a]">{tp.removeImage}</button>
@@ -458,7 +458,7 @@ export function ProductForm({
 
             {!readOnly && (
               <div>
-                <button type="submit" disabled={save.isPending || photos.preparing} className="w-full rounded-full bg-blue px-6 py-3.5 font-semibold text-haze hover:bg-blue-deep disabled:opacity-60">
+                <button type="submit" disabled={save.isPending || photos.preparing} className="w-full rounded-full bg-blue px-6 py-3 font-semibold text-haze hover:bg-blue-deep disabled:opacity-60">
                   {save.isPending ? tp.saving : product ? tp.save : tp.create}
                 </button>
                 <div role="status" className="mt-3 min-h-5 text-sm">

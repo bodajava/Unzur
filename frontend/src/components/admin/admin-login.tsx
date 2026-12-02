@@ -92,7 +92,7 @@ export function AdminLogin() {
           <button
             type="submit"
             disabled={login.isPending}
-            className="mt-8 w-full rounded-full bg-blue px-6 py-3.5 font-semibold text-haze hover:bg-blue-deep disabled:opacity-60"
+            className="mt-8 w-full rounded-full bg-blue px-6 py-3 font-semibold text-haze hover:bg-blue-deep disabled:opacity-60"
           >
             {login.isPending ? t.admin.login.submitting : t.admin.login.submit}
           </button>

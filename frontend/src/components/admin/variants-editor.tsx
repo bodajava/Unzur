@@ -57,7 +57,7 @@ function PhotoPick({ images, value, onChange }: { images: AdminImage[]; value: s
   const [open, setOpen] = useState(false);
   const current = images.find((i) => i.id === value);
   if (!images.length) {
-    return <span className="text-center text-[0.65rem] leading-tight text-muted" title={tp.needPhotos}>—</span>;
+    return <span className="text-center text-xs leading-tight text-muted" title={tp.needPhotos}>—</span>;
   }
   return (
     <div className="relative flex items-center justify-center">

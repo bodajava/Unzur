@@ -54,7 +54,7 @@ export function CustomersList() {
                 <thead>
                   <tr className="border-b border-ink/10 text-xs text-muted">
                     {[tc.col.customer, tc.col.orders, tc.col.spent, tc.col.last, tc.col.points, ""].map((h, i) => (
-                      <th key={i} scope="col" className={`px-5 py-3.5 font-semibold ${i > 0 && i < 3 ? "text-end" : "text-start"}`}>{h}</th>
+                      <th key={i} scope="col" className={`px-5 py-3 font-semibold ${i > 0 && i < 3 ? "text-end" : "text-start"}`}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -65,7 +65,7 @@ export function CustomersList() {
                         <Link href={pageOf(c.identifier)} className="font-semibold hover:underline">
                           {c.name}
                         </Link>
-                        <span className={`ms-2 rounded-full px-2 py-0.5 text-[0.65rem] ${c.isRegistered ? "bg-blue/10 text-blue dark:text-[#a3b3ff]" : "bg-ink/8 text-muted"}`}>
+                        <span className={`ms-2 rounded-full px-2 py-1 text-xs ${c.isRegistered ? "bg-blue/10 text-blue dark:text-[#a3b3ff]" : "bg-ink/8 text-muted"}`}>
                           {c.isRegistered ? tc.registered : tc.guest}
                         </span>
                         <span dir="ltr" className="block text-xs text-muted rtl:text-right">

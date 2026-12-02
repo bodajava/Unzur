@@ -187,7 +187,7 @@ export function OrderDetail({ id }: { id: string }) {
                       id={`${uid}-note`}
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      className="mt-1.5 w-full rounded-xl border border-ink/20 bg-transparent px-3.5 py-2.5 text-sm focus:border-ink focus:outline-none"
+                      className="mt-2 w-full rounded-xl border border-ink/20 bg-transparent px-4 py-2.5 text-sm focus:border-ink focus:outline-none"
                     />
                     <div className="mt-3 flex flex-col gap-2">
                       {moves.map((s) => (
@@ -235,7 +235,7 @@ export function OrderDetail({ id }: { id: string }) {
                           setReasonError(false);
                         }}
                         aria-invalid={reasonError}
-                        className={`w-full rounded-xl border bg-transparent px-3.5 py-2.5 text-sm focus:outline-none ${reasonError ? "border-[#d1342f]" : "border-ink/20 focus:border-ink"}`}
+                        className={`w-full rounded-xl border bg-transparent px-4 py-2.5 text-sm focus:outline-none ${reasonError ? "border-[#d1342f]" : "border-ink/20 focus:border-ink"}`}
                       />
                       {reasonError && <p className="text-xs text-[#d1342f]">{to.reasonRequired}</p>}
                       {online && (
@@ -250,7 +250,7 @@ export function OrderDetail({ id }: { id: string }) {
                             dir="ltr"
                             value={amount}
                             onChange={(e) => setAmount(e.target.value)}
-                            className="w-full rounded-xl border border-ink/20 bg-transparent px-3.5 py-2.5 text-sm focus:border-ink focus:outline-none"
+                            className="w-full rounded-xl border border-ink/20 bg-transparent px-4 py-2.5 text-sm focus:border-ink focus:outline-none"
                           />
                         </>
                       )}
@@ -326,7 +326,7 @@ function OrderProgress({ status, history }: { status: OrderStatus; history: { to
           <li key={s} aria-current={i === reached ? "step" : undefined}>
             <div className={`h-1.5 rounded-full ${done ? "bg-blue" : "bg-ink/12"}`} />
             <p className={`mt-2 text-xs font-semibold sm:text-sm ${done ? "" : "text-muted"}`}>{t.orderStatus[s]}</p>
-            <p className="text-[0.7rem] text-muted tabular-nums">{done && at ? formatDateTime(at, lang) : "\u00a0"}</p>
+            <p className="text-xs text-muted tabular-nums">{done && at ? formatDateTime(at, lang) : "\u00a0"}</p>
           </li>
         );
       })}

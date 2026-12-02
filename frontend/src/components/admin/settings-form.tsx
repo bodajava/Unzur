@@ -75,7 +75,7 @@ function Form({ saved }: { saved: StoreSetting[] }) {
     if (out.length) save.mutate(out);
   };
 
-  const field = "mt-1.5 w-full rounded-xl border border-ink/20 bg-transparent px-3.5 py-2.5 text-sm focus:border-ink focus:outline-none";
+  const field = "mt-2 w-full rounded-xl border border-ink/20 bg-transparent px-4 py-2.5 text-sm focus:border-ink focus:outline-none";
   const messages = save.error instanceof ApiError && Array.isArray(save.error.errors) ? (save.error.errors as string[]) : [];
 
   return (
@@ -96,7 +96,7 @@ function Form({ saved }: { saved: StoreSetting[] }) {
             <label key={f.key} className="text-sm font-semibold">
               <span className="flex items-center gap-2">
                 {label}
-                {f.public && <span className="rounded-full bg-blue/10 px-2 py-0.5 text-[0.65rem] font-normal text-blue dark:text-[#a3b3ff]">{ts.public}</span>}
+                {f.public && <span className="rounded-full bg-blue/10 px-2 py-1 text-xs font-normal text-blue dark:text-[#a3b3ff]">{ts.public}</span>}
               </span>
               <input
                 value={String(values[f.key])}

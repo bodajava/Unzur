@@ -21,9 +21,9 @@ const piasters = (egp: string) => {
 import { Panel, Skeleton } from "./ui";
 
 const field =
-  "mt-1.5 w-full rounded-xl border border-ink/20 bg-transparent px-3 py-2 text-sm focus:border-ink focus:outline-none aria-[invalid=true]:border-[#d1342f]";
+  "mt-2 w-full rounded-xl border border-ink/20 bg-transparent px-4 py-2.5 text-sm focus:border-ink focus:outline-none aria-[invalid=true]:border-[#d1342f]";
 const small =
-  "rounded-full border border-ink/20 px-3.5 py-1.5 text-xs font-semibold hover:border-ink";
+  "rounded-full border border-ink/20 px-4 py-2 text-xs font-semibold hover:border-ink";
 const primary =
   "rounded-full bg-blue px-6 py-2.5 text-sm font-semibold text-haze hover:bg-blue-deep disabled:opacity-60";
 

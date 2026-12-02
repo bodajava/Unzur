@@ -83,14 +83,14 @@ function Message({ m }: { m: ContactMessage }) {
   const canDelete = !!user && ADMIN_ROLES.includes(user.role);
   const phone = m.phone?.replace(/[^\d+]/g, "");
   const subject = encodeURIComponent(`Re: ${m.subject ?? ""}`.trim());
-  const pill = "rounded-full border border-ink/20 px-3.5 py-1.5 text-xs font-semibold transition-colors hover:border-ink disabled:opacity-50";
+  const pill = "rounded-full border border-ink/20 px-4 py-2 text-xs font-semibold transition-colors hover:border-ink disabled:opacity-50";
 
   return (
     <li className={`rounded-2xl p-5 ${m.isRead ? "bg-panel" : "bg-blue/[0.07] ring-1 ring-blue/25"} dark:ring-white/8`}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
         <div className="min-w-0">
           <p className="font-semibold">
-            {!m.isRead && <span className="me-2 rounded-full bg-blue px-2 py-0.5 text-[0.65rem] text-haze">{tm.new}</span>}
+            {!m.isRead && <span className="me-2 rounded-full bg-blue px-2 py-1 text-xs text-haze">{tm.new}</span>}
             <span dir="auto">{m.name}</span>
           </p>
           <p dir="ltr" className="text-xs text-muted rtl:text-right">

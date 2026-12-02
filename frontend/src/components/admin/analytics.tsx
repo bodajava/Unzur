@@ -284,7 +284,7 @@ function ProductTable({ rows, loading, sortBy }: { rows?: ReturnType<typeof useP
                   <Link href={href(`/admin/products/${p.productId}`)} className="font-semibold hover:underline">
                     {localized(lang, p.name, p.nameAr)}
                   </Link>
-                  {!p.isActive && <span className="ms-2 rounded-full bg-ink/8 px-2 py-0.5 text-[0.65rem] text-muted">{ta.draft}</span>}
+                  {!p.isActive && <span className="ms-2 rounded-full bg-ink/8 px-2 py-1 text-xs text-muted">{ta.draft}</span>}
                 </td>
                 <td className="px-2 py-2.5 text-end tabular-nums">{p.viewsCount.toLocaleString(intlLocale[lang])}</td>
                 <td className="px-2 py-2.5 text-end tabular-nums">{p.unitsSold}</td>
@@ -358,7 +358,7 @@ function WeekdayBars({ rows }: { rows: BreakdownRow[] }) {
           </div>
         ))}
       </div>
-      <div className="mt-2 flex gap-2 border-t border-ink/25 pt-2 text-center text-[0.7rem] text-muted" aria-hidden>
+      <div className="mt-2 flex gap-2 border-t border-ink/25 pt-2 text-center text-xs text-muted" aria-hidden>
         {byDay.map(({ d }) => (
           <span key={d} className="flex-1 truncate">
             {name(d)}

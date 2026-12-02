@@ -39,7 +39,7 @@ export function AdminHeader({ user, onSignOut }: { user: User; onSignOut: () => 
       className={
         mobile
           ? `block rounded-xl px-3 py-2.5 text-lg ${active(l) ? "bg-current/10 font-semibold" : ""}`
-          : `rounded-full px-3.5 py-1.5 text-sm transition-colors ${active(l) ? "bg-current/12 font-semibold" : "hover:bg-current/8"}`
+          : `rounded-full px-3 py-2 text-sm transition-colors ${active(l) ? "bg-current/12 font-semibold" : "hover:bg-current/8"}`
       }
     >
       {l.label}
@@ -47,7 +47,7 @@ export function AdminHeader({ user, onSignOut }: { user: User; onSignOut: () => 
   );
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-2.5 pt-2.5 sm:px-4 sm:pt-4">
+    <header className="fixed inset-x-0 top-0 z-50 px-2 pt-2 sm:px-4 sm:pt-4">
       <LiquidGlass radius={14} tone="light">
         <nav aria-label={t.admin.nav.main} className="flex h-16 items-center gap-3 px-4 sm:px-6">
           <Link href={href("/admin")} className="flex shrink-0 items-center gap-3">
@@ -56,7 +56,7 @@ export function AdminHeader({ user, onSignOut }: { user: User; onSignOut: () => 
             <span className="eyebrow hidden opacity-70 sm:inline xl:hidden 2xl:inline">{t.admin.title}</span>
           </Link>
 
-          <div className="ms-4 hidden items-center gap-0.5 xl:flex">{links.map((l) => navLink(l))}</div>
+          <div className="ms-4 hidden items-center gap-1 xl:flex">{links.map((l) => navLink(l))}</div>
 
           <div className="ms-auto flex items-center gap-4 sm:gap-5">
             <LanguageSwitch className="nav-link hidden text-sm md:inline" />
@@ -68,7 +68,7 @@ export function AdminHeader({ user, onSignOut }: { user: User; onSignOut: () => 
               <p className="max-w-[12rem] truncate text-sm font-semibold" title={fmt(t.admin.nav.signedInAs, { name })}>
                 {name}
               </p>
-              <p className="text-[0.7rem] opacity-60">{t.admin.roles[user.role]}</p>
+              <p className="text-xs opacity-60">{t.admin.roles[user.role]}</p>
             </div>
             <button type="button" onClick={onSignOut} className="nav-link hidden text-sm md:inline">
               {t.admin.nav.signOut}

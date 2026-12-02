@@ -66,17 +66,17 @@ function StockCell({ p }: { p: AdminProduct }) {
 function State({ p }: { p: AdminProduct }) {
   const { t } = useI18n();
   const tp = t.admin.products;
-  if (p.deletedAt) return <span className="rounded-full bg-ink/8 px-2.5 py-1 text-xs text-muted">{tp.deleted}</span>;
+  if (p.deletedAt) return <span className="rounded-full bg-ink/8 px-2 py-1 text-xs text-muted">{tp.deleted}</span>;
   return (
-    <span className="flex flex-wrap gap-1.5">
+    <span className="flex flex-wrap gap-2">
       <span
-        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+        className={`rounded-full px-2 py-1 text-xs font-semibold ${
           p.isActive ? "bg-[#1f9d55]/14 text-[#16773f] dark:text-[#7ee2a8]" : "bg-ink/8 text-muted"
         }`}
       >
         {p.isActive ? tp.visible : tp.hidden}
       </span>
-      {p.isFeatured && <span className="rounded-full bg-blue/12 px-2.5 py-1 text-xs text-blue dark:text-[#a3b3ff]">{tp.featured}</span>}
+      {p.isFeatured && <span className="rounded-full bg-blue/12 px-2 py-1 text-xs text-blue dark:text-[#a3b3ff]">{tp.featured}</span>}
     </span>
   );
 }
@@ -139,7 +139,7 @@ export function ProductsList() {
               role="radio"
               aria-checked={show === s}
               onClick={() => set({ show: s === "all" ? undefined : s })}
-              className={`rounded-full px-3.5 py-1.5 text-sm transition-colors ${show === s ? "bg-ink text-canvas" : "hover:bg-ink/8"}`}
+              className={`rounded-full px-4 py-2 text-sm transition-colors ${show === s ? "bg-ink text-canvas" : "hover:bg-ink/8"}`}
             >
               {tp[s]}
             </button>
@@ -158,7 +158,7 @@ export function ProductsList() {
           aria-label={tp.col.category}
           value={query.category ?? ""}
           onChange={(e) => set({ category: e.target.value || undefined })}
-          className="rounded-full border border-ink/20 bg-transparent py-2 ps-3.5 pe-8 text-sm hover:border-ink/50 focus:border-ink focus:outline-none"
+          className="rounded-full border border-ink/20 bg-transparent py-2 ps-4 pe-8 text-sm hover:border-ink/50 focus:border-ink focus:outline-none"
         >
           <option value="" className="bg-canvas">{tp.anyCategory}</option>
           {flatCategories.map((c) => (
@@ -184,7 +184,7 @@ export function ProductsList() {
                 <thead>
                   <tr className="border-b border-ink/10 text-xs text-muted">
                     {[tp.col.product, tp.col.category, tp.col.price, tp.col.stock, tp.col.state].map((h, i) => (
-                      <th key={h} scope="col" className={`px-5 py-3.5 font-semibold ${i === 2 || i === 3 ? "text-end" : "text-start"}`}>{h}</th>
+                      <th key={h} scope="col" className={`px-5 py-3 font-semibold ${i === 2 || i === 3 ? "text-end" : "text-start"}`}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -221,7 +221,7 @@ export function ProductsList() {
                     <Thumb p={p} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{localized(lang, p.name, p.nameAr)}</p>
-                      <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-muted">
+                      <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs text-muted">
                         <span className="tabular-nums">{priceText(p)}</span>
                         <StockCell p={p} />
                       </div>
