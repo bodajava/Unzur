@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import { useI18n } from "@/i18n/client";
 import { EyeMark, Logo, LOGO_BOX, PUPIL } from "@/components/brand/logo";
+import { Logo3D } from "@/components/brand/logo-3d";
 import { Starfield } from "./starfield";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -15,6 +16,8 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 const COPY = { line1: "Closer", line2: "look.", body: "Every piece is made to be noticed", cta: "Shop pieces" };
 const SCROLL_CUE = "انزل شوف تحت";
 /** Pupil centre as a fraction of the logo box: the fly-through dives into it. */
+/** Trial: the mark with real depth (see logo-3d.tsx). Set to false for the flat logo. */
+const LOGO_3D = true;
 const ORIGIN = `${(PUPIL.x / LOGO_BOX.width) * 100}% ${(PUPIL.y / LOGO_BOX.height) * 100}%`;
 
 export function Hero({ words }: { words: string[] }) {
@@ -40,20 +43,29 @@ export function Hero({ words }: { words: string[] }) {
 
           // ── Arrival: the mark drifts in from deep space ──
           const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
-          intro
-            .from(q("[data-logo]"), { filter: "blur(16px)", duration: 2.2 }, 0)
-            .from(
-              q("[data-logo] [data-letter]"),
-              {
-                opacity: 0,
-                y: 90,
-                scale: 0.5,
-                transformOrigin: "50% 50%",
-                duration: 2,
-                stagger: { each: 0.09, from: "center" },
-              },
+          if (LOGO_3D) {
+            intro.from(
+              q("[data-logo]"),
+              { opacity: 0, y: 70, scale: 0.6, rotationX: 28, duration: 2, clearProps: "opacity,transform" },
               0,
-            )
+            );
+          } else {
+            intro
+              .from(q("[data-logo]"), { filter: "blur(16px)", duration: 2.2, clearProps: "filter" }, 0)
+              .from(
+                q("[data-logo] [data-letter]"),
+                {
+                  opacity: 0,
+                  y: 90,
+                  scale: 0.5,
+                  transformOrigin: "50% 50%",
+                  duration: 2,
+                  stagger: { each: 0.09, from: "center" },
+                },
+                0,
+              );
+          }
+          intro
             .from(q("[data-glow]"), { opacity: 0, scale: 0.6, duration: 2.4 }, 0.2)
             .from(q("[data-rise]"), { opacity: 0, y: 40, duration: 1.4, stagger: 0.08 }, 0.5)
             .from(q("[data-cue]"), { opacity: 0, y: 16, duration: 1.2 }, 1);
@@ -67,6 +79,16 @@ export function Hero({ words }: { words: string[] }) {
             yoyo: true,
             repeat: -1,
           });
+
+          // ── 3D logo on touch screens: no pointer to tilt it, so it sways to show its depth ──
+          const sway =
+            LOGO_3D && !finePointer
+              ? gsap.fromTo(
+                  q("[data-float]"),
+                  { rotationY: -14 },
+                  { rotationY: 14, duration: 4.2, ease: "sine.inOut", yoyo: true, repeat: -1 },
+                )
+              : null;
 
           // ── Words on the right take turns next to the eye ──
           const rows = q("[data-word]");
@@ -136,6 +158,9 @@ export function Hero({ words }: { words: string[] }) {
                   // Hold still and look straight ahead before the dive.
                   wander.pause();
                   blink.pause();
+                  sway?.pause();
+                  if (LOGO_3D) gsap.to(q("[data-float]"), { rotationY: 0, duration: 0.3, overwrite: "auto" });
+                  gsap.to(q("[data-depth]"), { autoAlpha: 0, duration: 0.25, overwrite: "auto" });
                   gsap.to(lids, { scaleY: 1, duration: 0.2 });
                   pupilX(0);
                   pupilY(0);
@@ -144,6 +169,8 @@ export function Hero({ words }: { words: string[] }) {
                 } else {
                   blink.resume();
                   if (!finePointer) wander.resume();
+                  sway?.resume();
+                  gsap.to(q("[data-depth]"), { autoAlpha: 1, duration: 0.35, overwrite: "auto" });
                 }
               },
             },
@@ -158,10 +185,55 @@ export function Hero({ words }: { words: string[] }) {
             // a short beat inside the pupil before the pieces slide up
             .to({}, { duration: 0.04 });
 
+          // ── Drag: turn the 3D logo by hand, it eases back when let go ──
+          let dragging = false;
+          const cleanups: (() => void)[] = [];
+          if (LOGO_3D) {
+            let sx = 0;
+            let sy = 0;
+            const clamp = gsap.utils.clamp(-38, 38);
+            const down = (e: PointerEvent) => {
+              if (flying) return;
+              dragging = true;
+              sx = e.clientX;
+              sy = e.clientY;
+              tilt.setPointerCapture(e.pointerId);
+              tilt.style.cursor = "grabbing";
+            };
+            const drag = (e: PointerEvent) => {
+              if (!dragging || flying) return;
+              tiltX(clamp((e.clientX - sx) * 0.3));
+              tiltY(clamp(-(e.clientY - sy) * 0.22));
+            };
+            const up = (e: PointerEvent) => {
+              if (!dragging) return;
+              dragging = false;
+              if (tilt.hasPointerCapture(e.pointerId)) tilt.releasePointerCapture(e.pointerId);
+              tilt.style.cursor = "";
+              tiltX(0);
+              tiltY(0);
+            };
+            tilt.addEventListener("pointerdown", down);
+            tilt.addEventListener("pointermove", drag);
+            tilt.addEventListener("pointerup", up);
+            tilt.addEventListener("pointercancel", up);
+            cleanups.push(() => {
+              tilt.removeEventListener("pointerdown", down);
+              tilt.removeEventListener("pointermove", drag);
+              tilt.removeEventListener("pointerup", up);
+              tilt.removeEventListener("pointercancel", up);
+            });
+          }
+
           // ── Pointer: the logo tilts, the eyes follow you ──
           if (finePointer) {
             const onMove = (e: PointerEvent) => {
               if (flying) return;
+              if (dragging) {
+                pupilX((e.clientX / window.innerWidth - 0.5) * 24);
+                pupilY((e.clientY / window.innerHeight - 0.5) * 12);
+                return;
+              }
               const nx = e.clientX / window.innerWidth - 0.5;
               const ny = e.clientY / window.innerHeight - 0.5;
               tiltX(nx * 14);
@@ -170,8 +242,9 @@ export function Hero({ words }: { words: string[] }) {
               pupilY(ny * 12);
             };
             window.addEventListener("pointermove", onMove);
-            return () => window.removeEventListener("pointermove", onMove);
+            cleanups.push(() => window.removeEventListener("pointermove", onMove));
           }
+          return () => cleanups.forEach((fn) => fn());
         },
       );
     },
@@ -194,11 +267,16 @@ export function Hero({ words }: { words: string[] }) {
           aria-hidden
           className="absolute top-1/2 left-1/2 h-[60%] w-[min(110vw,1100px)] -translate-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(232,232,229,0.22),rgba(167,182,255,0.12)_55%,transparent)] blur-2xl dark:bg-[radial-gradient(closest-side,rgba(27,68,255,0.5),rgba(27,68,255,0.16)_55%,transparent)]"
         />
-        <div data-float className="relative">
-          <div data-tilt className="w-[min(84vw,52svh)] [transform-style:preserve-3d] sm:w-[min(82vw,60svh)] xl:w-[min(40vw,84svh)]">
-            <div data-zoom style={{ transformOrigin: ORIGIN }}>
-              <div data-logo>
-                <Logo className="block h-auto w-full text-mark" />
+        <div data-float className="relative [transform-style:preserve-3d]">
+          <div
+            data-tilt
+            className={`w-[min(84vw,52svh)] [transform-style:preserve-3d] sm:w-[min(82vw,60svh)] xl:w-[min(40vw,84svh)] ${
+              LOGO_3D ? "pointer-events-auto cursor-grab touch-pan-y select-none" : ""
+            }`}
+          >
+            <div data-zoom className="[transform-style:preserve-3d]" style={{ transformOrigin: ORIGIN }}>
+              <div data-logo className="[transform-style:preserve-3d]">
+                {LOGO_3D ? <Logo3D /> : <Logo className="block h-auto w-full text-mark" />}
               </div>
             </div>
           </div>
