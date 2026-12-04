@@ -79,6 +79,8 @@ export interface ProductCard {
   stock: number;
   isFeatured: boolean;
   createdAt: string;
+  /** Last edit (sitemap lastmod, Google product feed). Missing on older API builds. */
+  updatedAt?: string;
   category: CategoryRef;
   brand: BrandRef | null;
   primaryImage: ImageRef | null;

@@ -168,18 +168,40 @@ export async function getBestSellers(limit = 8): Promise<ProductCard[]> {
   );
 }
 
-/** Every public product slug, with its main photo (sitemap). */
-export async function getAllProductSlugs(): Promise<{ slug: string; createdAt: string; image?: string }[]> {
+/** Every public product slug, with its main photo and last edit (sitemap). */
+export async function getAllProductSlugs(): Promise<{ slug: string; createdAt: string; updatedAt?: string; image?: string }[]> {
   "use cache";
   cacheTag("products");
   return remembered(
     "slugs",
     "hours",
     async () => {
-      const out: { slug: string; createdAt: string; image?: string }[] = [];
+      const out: { slug: string; createdAt: string; updatedAt?: string; image?: string }[] = [];
       for (let page = 1; page <= 50; page++) {
         const res = await get<Paginated<ProductCard>>(`/products?page=${page}&limit=100`);
-        out.push(...res.items.map((p) => ({ slug: p.slug, createdAt: p.createdAt, image: p.primaryImage?.url })));
+        out.push(
+          ...res.items.map((p) => ({ slug: p.slug, createdAt: p.createdAt, updatedAt: p.updatedAt, image: p.primaryImage?.url })),
+        );
+        if (!res.meta.hasNextPage) break;
+      }
+      return out;
+    },
+    () => [],
+  );
+}
+
+/** Every public product as a card, for the Google product feed. */
+export async function getAllProductCards(): Promise<ProductCard[]> {
+  "use cache";
+  cacheTag("products");
+  return remembered(
+    "all-cards",
+    "hours",
+    async () => {
+      const out: ProductCard[] = [];
+      for (let page = 1; page <= 50; page++) {
+        const res = await get<Paginated<ProductCard>>(`/products?page=${page}&limit=100`);
+        out.push(...res.items);
         if (!res.meta.hasNextPage) break;
       }
       return out;

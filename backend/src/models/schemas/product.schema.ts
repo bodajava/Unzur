@@ -46,6 +46,8 @@ export const PRODUCT_CARD_SELECT = {
   /** Raw JSON: toCard passes on only an enabled chart (quick add asks for the choice). */
   sizeChart: true,
   createdAt: true,
+  /** Last edit: the sitemap and the Google product feed tell search engines when a piece changed. */
+  updatedAt: true,
   category: CATEGORY_REF,
   brand: BRAND_REF,
   images: PRIMARY_IMAGE,

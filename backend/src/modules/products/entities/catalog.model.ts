@@ -32,6 +32,7 @@ export class ProductCardModel {
   @Field(() => Int) stock: number;
   @Field() isFeatured: boolean;
   @Field() createdAt: Date;
+  @Field() updatedAt: Date;
   @Field(() => CategoryRefModel) category: CategoryRefModel;
   @Field(() => BrandRefModel, { nullable: true }) brand: BrandRefModel | null;
   @Field(() => ImageRefModel, { nullable: true }) primaryImage: ImageRefModel | null;
