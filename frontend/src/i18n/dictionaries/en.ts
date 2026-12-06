@@ -5,7 +5,7 @@ export const en = {
   /** Which language this dictionary is (for code that only has the dictionary). */
   locale: "en",
   meta: {
-    title: "UNZUR — Creative Decor cool Lighting",
+    title: "UNZUR أنظر — Creative Decor cool Lighting",
     description:
       "Creative Decor cool Lighting by UNZUR. Pieces shaped by architecture and imagination: shop decor, lamps and lights made to be looked at.",
     bestSellersList: "UNZUR best sellers",

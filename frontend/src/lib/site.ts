@@ -3,7 +3,7 @@ export const site = {
   name: "UNZUR",
   nameAr: "أنظر",
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/+$/, ""),
-  title: "UNZUR — Creative Decor cool Lighting",
+  title: "UNZUR أنظر — Creative Decor cool Lighting",
   description:
     "Creative Decor cool Lighting by UNZUR. Pieces shaped by architecture and imagination: shop decor, lamps and lights made to be looked at.",
   descriptionAr:

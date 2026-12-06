@@ -4,7 +4,7 @@ import type { Dictionary } from "./en";
 export const ar: Dictionary = {
   locale: "ar",
   meta: {
-    title: "UNZUR — Creative Decor cool Lighting",
+    title: "UNZUR أنظر — Creative Decor cool Lighting",
     description:
       "Creative Decor cool Lighting by UNZUR. Pieces shaped by architecture and imagination: shop decor, lamps and lights made to be looked at.",
     bestSellersList: "الأكثر مبيعًا في أنظر",

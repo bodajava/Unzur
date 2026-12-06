@@ -8,6 +8,7 @@ import { useRef } from "react";
 import { useI18n } from "@/i18n/client";
 import { EyeMark, Logo, LOGO_BOX, PUPIL } from "@/components/brand/logo";
 import { Logo3D } from "@/components/brand/logo-3d";
+import { site } from "@/lib/site";
 import { Starfield } from "./starfield";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -287,6 +288,10 @@ export function Hero({ words }: { words: string[] }) {
       <div lang="en" dir="ltr" className="absolute inset-x-0 bottom-[7.75rem] px-6 sm:px-10 xl:bottom-auto xl:top-1/2 xl:max-w-[26rem] xl:-translate-y-1/2 xl:px-14">
         <div data-depart>
           <h1 id="hero-title">
+            {/* The brand the big mark spells out, for screen readers and search engines. */}
+            <span className="sr-only">
+              {site.name} <span lang="ar">{site.nameAr}</span> —{" "}
+            </span>
             <span data-rise className="display block text-[clamp(2.2rem,4.4vw,4.1rem)]">
               {COPY.line1}
               <br />
