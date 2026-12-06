@@ -18,6 +18,17 @@ export const site = {
   email: "contact@unzur.net",
   phone: "+20 109 210 6797",
   currency: "EGP",
+  /**
+   * Delivery and returns as Google reads them (product structured data). Keep in
+   * step with Merchant Center → Delivery and returns and with src/content/legal.ts.
+   */
+  commerce: {
+    /** Flat fee shown to Google (EGP): the highest governorate fee, so it is never under the real one. */
+    shippingFee: 120,
+    handlingDays: { min: 0, max: 1 },
+    transitDays: { min: 1, max: 7 },
+    returnDays: 14,
+  },
   /** The business address (the Central Bank of Egypt asks payment sites to show one). */
   address: {
     street: "77 El Horreya St, El Matareya",

@@ -85,6 +85,33 @@ function productJsonLd(product: ProductDetail, reviews: ReviewPage | null, url: 
     ? product.variants.map((v) => v.salePrice ?? v.price)
     : [product.salePrice ?? product.basePrice];
   const rating = reviews?.ratingSummary;
+  // Delivery and returns for Google's merchant listings (same values as Merchant Center).
+  const { shippingFee, handlingDays, transitDays, returnDays } = site.commerce;
+  const days = (d: { min: number; max: number }) => ({
+    "@type": "QuantitativeValue",
+    minValue: d.min,
+    maxValue: d.max,
+    unitCode: "DAY",
+  });
+  const policies = {
+    shippingDetails: {
+      "@type": "OfferShippingDetails",
+      shippingRate: { "@type": "MonetaryAmount", value: shippingFee.toFixed(2), currency: "EGP" },
+      shippingDestination: { "@type": "DefinedRegion", addressCountry: "EG" },
+      deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: days(handlingDays), transitTime: days(transitDays) },
+    },
+    hasMerchantReturnPolicy: {
+      "@type": "MerchantReturnPolicy",
+      url: `${site.url}${localePath("en", "/legal/returns")}`,
+      applicableCountry: "EG",
+      returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+      merchantReturnDays: returnDays,
+      returnMethod: "https://schema.org/ReturnByMail",
+      // Change of mind: the buyer pays the return shipping. A faulty piece: we pay.
+      returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
+      itemDefectReturnFees: "https://schema.org/FreeReturn",
+    },
+  };
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -107,8 +134,9 @@ function productJsonLd(product: ProductDetail, reviews: ReviewPage | null, url: 
             highPrice: egp(Math.max(...prices)),
             offerCount: prices.length,
             availability,
+            ...policies,
           }
-        : { "@type": "Offer", priceCurrency: "EGP", price: egp(prices[0]), availability, url },
+        : { "@type": "Offer", priceCurrency: "EGP", price: egp(prices[0]), availability, url, ...policies },
     ...(rating && rating.totalReviews > 0 && rating.averageRating != null
       ? {
           aggregateRating: {
