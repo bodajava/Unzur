@@ -31,7 +31,7 @@ import type { PaymentEntity } from '../../models/schemas/payment.schema.js';
 import { canAccessOrder } from '../orders/order-access.js';
 import type { InitiatePaymentDto, OnlineMethod, RefundPaymentDto } from './dto/index.js';
 import type { PaymentModel, PaymentSessionModel } from './entities/payment.model.js';
-import { cleanKey, PaymobGatewayClient } from './paymob/paymob-gateway.client.js';
+import { cleanKey, PaymobGatewayClient, type PaymobItem } from './paymob/paymob-gateway.client.js';
 import { callbackHmacMessage, transactionHmacMessage, verifyPaymobHmac } from './paymob/paymob-hmac.js';
 import type { OpsAlertEvent } from '../monitoring/error-alerts.listener.js';
 
@@ -126,6 +126,7 @@ export class PaymentsService {
         method: paymentMethod,
         reference: payment.id,
         description: `Order ${order.orderNumber}`,
+        items: await this.checkoutItems(order),
         billing: this.billingData(order),
         notificationUrl: `${this.backendUrl}/api/v1/payments/paymob/webhook`,
         redirectionUrl: `${this.backendUrl}/api/v1/payments/paymob/callback`,
@@ -427,19 +428,53 @@ export class PaymentsService {
     return order ? { kind: 'order', order, payment } : null;
   }
 
+  /**
+   * The products (with photos) and delivery fee, for the left side of Paymob's
+   * checkout page. When discounts make them not add up to the total, the
+   * gateway falls back to a single order line.
+   */
+  private async checkoutItems(order: OrderEntity): Promise<PaymobItem[]> {
+    // Only decoration: a lookup failure must not block the payment.
+    const full = await this.orders.findWithItems(order.id).catch(() => null);
+    if (!full?.items.length) return [];
+    const lines: PaymobItem[] = full.items.map((item) => {
+      const name = [item.productName, item.variantName].filter(Boolean).join(' - ');
+      const image = this.absoluteUrl(item.imageUrl);
+      return {
+        name,
+        amount: item.priceAtPurchase,
+        quantity: item.quantity,
+        description: item.choice ? `${name} (${item.choice})` : name,
+        ...(image ? { image } : {}),
+      };
+    });
+    if (order.shippingCost > 0) {
+      lines.push({ name: 'Delivery', amount: order.shippingCost, quantity: 1, description: 'Delivery fee' });
+    }
+    return lines;
+  }
+
+  private absoluteUrl(url: string | null): string | undefined {
+    if (!url) return undefined;
+    if (/^https?:\/\//.test(url)) return url;
+    return url.startsWith('/') && this.backendUrl ? `${this.backendUrl}${url}` : undefined;
+  }
+
   private billingData(order: OrderEntity) {
     const address = order.shippingAddress as unknown as ShippingAddress;
     const [first, ...rest] = order.customerName.trim().split(/\s+/);
     const na = (v?: string) => (v && v.trim() ? v.trim() : 'NA');
+    // Optional parts stay empty so the checkout page doesn't print "NA".
+    const opt = (v?: string) => v?.trim() ?? '';
     return {
       first_name: na(first),
       last_name: na(rest.join(' ')),
       email: order.customerEmail,
       phone_number: order.customerPhone,
-      apartment: na(address.apartment),
-      floor: na(address.floor),
+      apartment: opt(address.apartment),
+      floor: opt(address.floor),
       street: na(address.street),
-      building: na(address.building),
+      building: opt(address.building),
       city: na(address.city),
       state: na(address.governorate),
       country: 'EG',

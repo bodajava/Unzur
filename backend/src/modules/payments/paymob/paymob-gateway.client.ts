@@ -19,6 +19,10 @@ export function cleanKey(value: string | undefined): string {
     .trim();
 }
 
+function sumsTo(items: PaymobItem[] | undefined, total: number): items is PaymobItem[] {
+  return !!items?.length && items.reduce((sum, i) => sum + i.amount * i.quantity, 0) === total;
+}
+
 /** Names the kind of key a value looks like, without revealing it. */
 function keyKind(value: string): string {
   if (value.startsWith('egy_sk_live_')) return 'live secret key';
@@ -42,8 +46,19 @@ export interface PaymobBillingData {
   country: string;
 }
 
+/** One line on Paymob's checkout page; `amount` is the unit price in piasters. */
+export interface PaymobItem {
+  name: string;
+  amount: number;
+  quantity: number;
+  description: string;
+  image?: string;
+}
+
 export interface CreateIntentionInput {
   amountPiasters: number;
+  /** Lines shown on the checkout page; must add up to amountPiasters. */
+  items?: PaymobItem[];
   method: PaymentMethod;
   reference: string;
   description: string;
@@ -101,9 +116,11 @@ export class PaymobGatewayClient {
       amount: input.amountPiasters,
       currency: 'EGP',
       payment_methods: [integrationId],
-      // One line for the whole order: Paymob requires items to sum to `amount`,
-      // and the total already includes shipping and discounts.
-      items: [{ name: input.description, amount: input.amountPiasters, description: input.description, quantity: 1 }],
+      // Paymob rejects items that do not add up to `amount` (unmatched_item_prices),
+      // so anything that does not add up becomes one line for the whole order.
+      items: sumsTo(input.items, input.amountPiasters)
+        ? input.items
+        : [{ name: input.description, amount: input.amountPiasters, description: input.description, quantity: 1 }],
       billing_data: input.billing,
       customer: {
         first_name: input.billing.first_name,
