@@ -694,6 +694,7 @@ export const en = {
       deleted: "Deleted",
       anyCategory: "All categories",
       col: { product: "Product", category: "Category", price: "Price", stock: "Stock", state: "State" },
+      edit: "Edit",
       featured: "On the home page",
       lowStock: "Low",
       soldOut: "Sold out",
@@ -1042,6 +1043,7 @@ export const en = {
       hiddenCode: "Shown after payment",
       required: "Fill this in.",
       invalidValue: "Check this value.",
+      col: { code: "Code", status: "Status", value: "Discount", usage: "Usage", period: "Runs", balance: "Balance", source: "Source" },
     },
     order: {
       progress: "Order progress",

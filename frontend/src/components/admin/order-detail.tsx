@@ -11,7 +11,8 @@ import type { OrderStatus } from "@/lib/api/types";
 import { useDownloadInvoice } from "@/lib/api/hooks";
 import { governorateLabel } from "@/lib/governorates";
 import { OrderStatusBadge, PaymentStatusText } from "./status-badge";
-import { Panel, Skeleton } from "./ui";
+import { ArrowLeft, Copy as CopyIcon, FileDown, Mail, Phone } from "lucide-react";
+import { Avatar, Panel, Pill, Skeleton } from "./ui";
 
 function Copy({ text }: { text: string }) {
   const { t } = useI18n();
@@ -25,16 +26,16 @@ function Copy({ text }: { text: string }) {
           setTimeout(() => setDone(false), 1500);
         });
       }}
-      className="nav-link text-xs text-muted"
+      className="ad-btn-ghost h-7 px-2 text-xs"
     >
-      {done ? t.admin.order.copied : t.admin.order.copy}
+      <CopyIcon className="size-3.5" aria-hidden /> {done ? t.admin.order.copied : t.admin.order.copy}
     </button>
   );
 }
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className={`flex justify-between gap-4 ${strong ? "border-t border-ink/15 pt-3 text-base font-semibold" : ""}`}>
+    <div className={`flex justify-between gap-4 ${strong ? "border-t border-ink/10 pt-3 text-base font-semibold dark:border-white/8" : ""}`}>
       <dt className={strong ? "" : "text-muted"}>{label}</dt>
       <dd className="tabular-nums">{value}</dd>
     </div>
@@ -66,16 +67,16 @@ export function OrderDetail({ id }: { id: string }) {
 
   return (
     <div>
-      <Link href={href("/admin/orders")} className="nav-link text-sm text-muted">
-        {t.common.arrow === "→" ? "←" : "→"} {to.back}
+      <Link href={href("/admin/orders")} className="ad-btn-ghost -ms-2.5">
+        <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden /> {to.back}
       </Link>
-      <div className="mt-4 mb-8 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 dir="ltr" className="display text-[clamp(1.8rem,4vw,3rem)]">
+      <div className="mt-3 mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink/10 pb-5">
+        <h1 dir="ltr" className="font-mono text-[clamp(1.4rem,2.4vw,1.9rem)] font-semibold tracking-tight">
           {order.orderNumber}
         </h1>
         <OrderStatusBadge status={order.status} />
         <Copy text={order.orderNumber} />
-        <p className="w-full text-sm text-muted">{fmt(to.placed, { date: formatDateTime(order.createdAt, lang) })}</p>
+        <p className="w-full text-xs text-muted">{fmt(to.placed, { date: formatDateTime(order.createdAt, lang) })}</p>
       </div>
 
       <OrderProgress status={order.status} history={order.statusHistory} />
@@ -83,11 +84,11 @@ export function OrderDetail({ id }: { id: string }) {
       <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
         <div className="space-y-6">
           <Panel title={to.items}>
-            <ul className="divide-y divide-ink/10">
+            <ul className="-mt-1 divide-y divide-ink/8 dark:divide-white/6">
               {order.items.map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-4 py-3 text-sm">
                   <span>
-                    <span className="font-semibold">{localized(lang, item.productName, item.productNameAr)}</span>
+                    <span className="font-medium">{localized(lang, item.productName, item.productNameAr)}</span>
                     {item.variantName && <span className="text-muted"> · {localized(lang, item.variantName, item.variantNameAr)}</span>}
                     {item.choice && <span className="font-semibold text-blue"> · <bdi>{item.choice}</bdi></span>}
                     <span className="text-muted"> × {item.quantity}</span>
@@ -97,7 +98,7 @@ export function OrderDetail({ id }: { id: string }) {
                 </li>
               ))}
             </ul>
-            <dl className="mt-4 space-y-2 border-t border-ink/10 pt-4 text-sm">
+            <dl className="-mx-4 -mb-4 mt-2 space-y-2 rounded-b-xl border-t border-ink/10 bg-canvas/40 px-4 py-4 text-sm sm:-mx-5 sm:-mb-5 sm:px-5 dark:border-white/8">
               <Row label={t.order.subtotal} value={formatPrice(order.subtotal, lang)} />
               {order.discountAmount > 0 && (
                 <Row label={`${t.order.discount}${order.couponCode ? ` (${order.couponCode})` : ""}`} value={`−${formatPrice(order.discountAmount, lang)}`} />
@@ -111,19 +112,30 @@ export function OrderDetail({ id }: { id: string }) {
 
           <div className="grid gap-6 md:grid-cols-2">
             <Panel title={to.customer}>
-              <Link
-                href={href(`/admin/customers/${encodeURIComponent(order.userId ?? order.customerEmail.toLowerCase())}`)}
-                className="font-semibold hover:underline"
-              >
-                {order.customerName} {t.common.arrow}
-              </Link>
-              <p dir="ltr" className="mt-1 flex items-center gap-2 text-sm rtl:justify-end">
-                <a href={`mailto:${order.customerEmail}`} className="hover:underline">{order.customerEmail}</a>
-              </p>
-              <p dir="ltr" className="mt-1 text-sm rtl:text-right">
-                <a href={`tel:${order.customerPhone}`} className="hover:underline">{order.customerPhone}</a>
-              </p>
-              <p className="mt-3 text-xs text-muted">{order.user ? to.account : to.guest}</p>
+              <div className="flex items-center gap-3">
+                <Avatar name={order.customerName} />
+                <div className="min-w-0">
+                  <Link
+                    href={href(`/admin/customers/${encodeURIComponent(order.userId ?? order.customerEmail.toLowerCase())}`)}
+                    className="block truncate font-medium hover:underline"
+                  >
+                    {order.customerName}
+                  </Link>
+                  <Pill tone={order.user ? "accent" : "muted"} dot={false}>
+                    {order.user ? to.account : to.guest}
+                  </Pill>
+                </div>
+              </div>
+              <div className="mt-4 space-y-1.5 text-sm">
+                <a href={`mailto:${order.customerEmail}`} className="flex items-center gap-2 hover:underline">
+                  <Mail className="size-3.5 shrink-0 text-muted" aria-hidden />
+                  <span dir="ltr" className="truncate">{order.customerEmail}</span>
+                </a>
+                <a href={`tel:${order.customerPhone}`} className="flex items-center gap-2 hover:underline">
+                  <Phone className="size-3.5 shrink-0 text-muted" aria-hidden />
+                  <span dir="ltr">{order.customerPhone}</span>
+                </a>
+              </div>
             </Panel>
             <Panel title={to.address}>
               <p className="text-sm leading-relaxed">
@@ -135,7 +147,7 @@ export function OrderDetail({ id }: { id: string }) {
               </p>
               {order.notes && (
                 <>
-                  <h3 className="eyebrow mt-4 text-muted">{to.notes}</h3>
+                  <h3 className="mt-4 text-xs font-medium text-muted">{to.notes}</h3>
                   <p className="mt-1 text-sm">{order.notes}</p>
                 </>
               )}
@@ -148,8 +160,8 @@ export function OrderDetail({ id }: { id: string }) {
             </p>
             {order.payments.length > 0 && (
               <>
-                <h3 className="eyebrow mt-4 text-muted">{to.payments}</h3>
-                <ul className="mt-2 divide-y divide-ink/10 text-sm">
+                <h3 className="mt-4 text-xs font-medium text-muted">{to.payments}</h3>
+                <ul className="mt-2 divide-y divide-ink/8 text-sm dark:divide-white/6">
                   {order.payments.map((p) => (
                     <li key={p.id} className="flex flex-wrap justify-between gap-2 py-2">
                       <span>
@@ -167,7 +179,7 @@ export function OrderDetail({ id }: { id: string }) {
             )}
             {order.cancelOrRefundReason && (
               <>
-                <h3 className="eyebrow mt-4 text-muted">{to.reason}</h3>
+                <h3 className="mt-4 text-xs font-medium text-muted">{to.reason}</h3>
                 <p className="mt-1 text-sm">{order.cancelOrRefundReason}</p>
               </>
             )}
@@ -187,7 +199,7 @@ export function OrderDetail({ id }: { id: string }) {
                       id={`${uid}-note`}
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      className="mt-2 w-full rounded-xl border border-ink/20 bg-transparent px-4 py-2.5 text-sm focus:border-ink focus:outline-none"
+                      className="ad-input mt-1.5"
                     />
                     <div className="mt-3 flex flex-col gap-2">
                       {moves.map((s) => (
@@ -196,9 +208,7 @@ export function OrderDetail({ id }: { id: string }) {
                           type="button"
                           disabled={busy}
                           onClick={() => setStatus.mutate({ status: s, note: note.trim() || undefined }, { onSuccess: () => setNote("") })}
-                          className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-colors disabled:opacity-50 ${
-                            s === "CANCELLED" ? "border border-[#d1342f]/40 text-[#b02a26] hover:bg-[#d1342f]/8 dark:text-[#ff8f8a]" : "bg-blue text-haze hover:bg-blue-deep"
-                          }`}
+                          className={`w-full ${s === "CANCELLED" ? "ad-btn-danger" : "ad-btn-primary"}`}
                         >
                           {setStatus.isPending && setStatus.variables?.status === s ? to.updating : fmt(to.moveTo, { status: t.orderStatus[s] })}
                         </button>
@@ -210,7 +220,7 @@ export function OrderDetail({ id }: { id: string }) {
                 )}
 
                 {canRefund && (
-                  <details className="mt-6 border-t border-ink/10 pt-4">
+                  <details className="-mx-4 mt-5 border-t border-ink/10 px-4 pt-4 sm:-mx-5 sm:px-5 dark:border-white/8">
                     <summary className="cursor-pointer text-sm font-semibold">{to.refund}</summary>
                     <form
                       className="mt-3 space-y-3"
@@ -235,7 +245,7 @@ export function OrderDetail({ id }: { id: string }) {
                           setReasonError(false);
                         }}
                         aria-invalid={reasonError}
-                        className={`w-full rounded-xl border bg-transparent px-4 py-2.5 text-sm focus:outline-none ${reasonError ? "border-[#d1342f]" : "border-ink/20 focus:border-ink"}`}
+                        className="ad-input"
                       />
                       {reasonError && <p className="text-xs text-[#d1342f]">{to.reasonRequired}</p>}
                       {online && (
@@ -250,15 +260,15 @@ export function OrderDetail({ id }: { id: string }) {
                             dir="ltr"
                             value={amount}
                             onChange={(e) => setAmount(e.target.value)}
-                            className="w-full rounded-xl border border-ink/20 bg-transparent px-4 py-2.5 text-sm focus:border-ink focus:outline-none"
+                            className="ad-input"
                           />
                         </>
                       )}
                       <label className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" checked={restock} onChange={(e) => setRestock(e.target.checked)} className="size-4 accent-[var(--color-ink)]" />
+                        <input type="checkbox" checked={restock} onChange={(e) => setRestock(e.target.checked)} className="size-4 accent-[var(--color-blue)]" />
                         {to.restock}
                       </label>
-                      <button type="submit" disabled={busy} className="w-full rounded-full border border-[#d1342f]/40 px-5 py-2.5 text-sm font-semibold text-[#b02a26] hover:bg-[#d1342f]/8 disabled:opacity-50 dark:text-[#ff8f8a]">
+                      <button type="submit" disabled={busy} className="ad-btn-danger w-full">
                         {refund.isPending ? to.refunding : to.refundSubmit}
                       </button>
                       {refund.isError && <p className="text-xs text-[#d1342f]">{errorMessage(refund.error, t)}</p>}
@@ -271,17 +281,17 @@ export function OrderDetail({ id }: { id: string }) {
               type="button"
               disabled={invoice.isPending}
               onClick={() => invoice.mutate({ orderId: order.id, filename: `${order.orderNumber}.pdf` })}
-              className="mt-6 w-full rounded-full border border-ink/25 px-5 py-2.5 text-sm font-semibold hover:border-ink disabled:opacity-50"
+              className="ad-btn mt-5 w-full"
             >
-              {to.invoice}
+              <FileDown className="size-4" aria-hidden /> {to.invoice}
             </button>
           </Panel>
 
           <Panel title={to.timeline}>
-            <ol className="space-y-4 border-s border-ink/20 ps-5">
+            <ol className="space-y-4 border-s border-ink/15 ps-5">
               {order.statusHistory.map((ev) => (
                 <li key={ev.id} className="relative text-sm">
-                  <span aria-hidden className="absolute -start-[1.6rem] top-1.5 size-2.5 rounded-full bg-ink" />
+                  <span aria-hidden className="absolute -start-[1.6rem] top-1.5 size-2.5 rounded-full border-2 border-panel bg-blue dark:bg-pale" />
                   <OrderStatusBadge status={ev.toStatus} />
                   <p className="mt-1 text-xs text-muted">
                     {formatDateTime(ev.createdAt, lang)} ·{" "}
@@ -310,7 +320,7 @@ function OrderProgress({ status, history }: { status: OrderStatus; history: { to
   if (status === "CANCELLED" || status === "REFUNDED") {
     const at = when(status);
     return (
-      <p className="mb-8 rounded-xl bg-[#d1342f]/8 px-5 py-4 text-sm font-semibold text-[#b02a26] dark:text-[#ff8f8a]">
+      <p className="mb-6 rounded-xl border border-[#d1342f]/25 bg-[#d1342f]/8 px-5 py-4 text-sm font-semibold text-[#b02a26] dark:text-[#ff8f8a]">
         {t.orderStatus[status]}
         {at && <span className="ms-2 font-normal opacity-80">· {formatDateTime(at, lang)}</span>}
       </p>
@@ -318,13 +328,13 @@ function OrderProgress({ status, history }: { status: OrderStatus; history: { to
   }
   const reached = status === "PENDING_PAYMENT" ? -1 : STEPS.indexOf(status);
   return (
-    <ol className="mb-8 grid grid-cols-4 gap-2" aria-label={t.admin.order.progress}>
+    <ol className="mb-6 grid grid-cols-4 gap-3 rounded-xl border border-ink/10 bg-panel p-4 sm:p-5 dark:border-white/8" aria-label={t.admin.order.progress}>
       {STEPS.map((s, i) => {
         const done = i <= reached;
         const at = when(s);
         return (
           <li key={s} aria-current={i === reached ? "step" : undefined}>
-            <div className={`h-1.5 rounded-full ${done ? "bg-blue" : "bg-ink/12"}`} />
+            <div className={`h-1.5 rounded-full ${done ? "bg-blue dark:bg-pale" : "bg-ink/10"}`} />
             <p className={`mt-2 text-xs font-semibold sm:text-sm ${done ? "" : "text-muted"}`}>{t.orderStatus[s]}</p>
             <p className="text-xs text-muted tabular-nums">{done && at ? formatDateTime(at, lang) : "\u00a0"}</p>
           </li>

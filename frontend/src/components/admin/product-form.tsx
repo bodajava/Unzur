@@ -13,7 +13,8 @@ import { ApiError } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
 import { useBrands, useCategories } from "@/lib/api/hooks";
 import { MONEY, toEgp, toPiasters } from "./money";
-import { Panel } from "./ui";
+import { ArrowLeft, ExternalLink } from "lucide-react";
+import { Panel, Pill } from "./ui";
 import { SizeChartEditor } from "./size-chart-editor";
 import { VariantsEditor } from "./variants-editor";
 
@@ -59,17 +60,16 @@ const fromProduct = (p?: AdminProduct): Fields => ({
 
 type Errors = Partial<Record<"name" | "description" | "categoryId" | "basePrice" | "salePrice" | "costPrice", string>>;
 
-const input =
-  "mt-2 w-full rounded-xl border bg-transparent px-4 py-3 text-base focus:outline-none border-ink/20 hover:border-ink/45 focus:border-ink aria-[invalid=true]:border-[#d1342f]";
+const input = "ad-input mt-1.5";
 
 function Field({ id, label, hint, error, children, className = "" }: { id: string; label: string; hint?: string; error?: string; children: ReactNode; className?: string }) {
   return (
     <div className={className}>
-      <label htmlFor={id} className="text-sm font-semibold">
+      <label htmlFor={id} className="text-xs font-medium text-muted">
         {label}
       </label>
       {children}
-      {error ? <p className="mt-2 text-xs font-semibold text-[#d1342f]">{error}</p> : hint ? <p className="mt-2 text-xs text-muted">{hint}</p> : null}
+      {error ? <p className="mt-1.5 text-xs font-semibold text-[#d1342f]">{error}</p> : hint ? <p className="mt-1.5 text-xs text-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -264,20 +264,23 @@ export function ProductForm({
 
   return (
     <div>
-      <Link href={href("/admin/products")} className="nav-link text-sm text-muted">
-        {t.common.arrow === "→" ? "←" : "→"} {tp.back}
+      <Link href={href("/admin/products")} className="ad-btn-ghost -ms-2.5">
+        <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden /> {tp.back}
       </Link>
-      <div className="mt-4 mb-8 flex flex-wrap items-end justify-between gap-4">
-        <h1 lang={product ? "en" : undefined} className="display text-[clamp(2rem,4vw,3rem)]">
-          {product ? localized(lang, product.name, product.nameAr) : tp.newTitle}
-        </h1>
+      <div className="mt-3 mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-ink/10 pb-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <h1 lang={product ? "en" : undefined} className="truncate text-[clamp(1.5rem,2.4vw,2rem)] font-semibold tracking-tight">
+            {product ? localized(lang, product.name, product.nameAr) : tp.newTitle}
+          </h1>
+          {product && <Pill tone={product.deletedAt ? "danger" : product.isActive ? "success" : "muted"}>{product.deletedAt ? t.admin.products.deleted : product.isActive ? t.admin.products.visible : t.admin.products.hidden}</Pill>}
+        </div>
         {product && !product.deletedAt && (
-          <Link href={href(`/products/${product.slug}`)} target="_blank" className="nav-link text-sm">
-            {tp.viewInStore} ↗
+          <Link href={href(`/products/${product.slug}`)} target="_blank" className="ad-btn ad-btn-sm">
+            <ExternalLink className="size-3.5" aria-hidden /> {tp.viewInStore}
           </Link>
         )}
       </div>
-      {readOnly && <p className="mb-6 rounded-xl bg-ink/8 px-5 py-4 text-sm">{tp.deletedNote}</p>}
+      {readOnly && <p className="mb-6 rounded-xl border border-ink/10 bg-ink/6 px-5 py-4 text-sm">{tp.deletedNote}</p>}
 
       <form onSubmit={submit} noValidate>
         <fieldset disabled={readOnly} className="grid gap-6 xl:grid-cols-[1fr_22rem]">
@@ -308,7 +311,7 @@ export function ProductForm({
                     className={`${input} resize-y`}
                   />
                 </Field>
-                <div className="sm:col-span-2 rounded-xl border border-ink/12 p-4">
+                <div className="rounded-xl border border-ink/10 bg-canvas/40 p-4 sm:col-span-2 dark:border-white/8">
                   <p className="text-sm font-semibold">{tp.arabicTitle}</p>
                   <p className="mt-1 text-xs text-muted">{tp.arabicHint}</p>
                   <div className="mt-4 grid gap-5">
@@ -352,19 +355,19 @@ export function ProductForm({
                     <li key={img.id} className={`overflow-hidden rounded-xl bg-canvas/70 ${gone ? "opacity-40" : ""}`}>
                       <div className="relative aspect-[4/5]">
                         <Image src={img.url} alt={img.altText ?? ""} fill sizes="200px" className="object-cover" />
-                        {isCover && <span className="eyebrow absolute start-2 top-2 rounded-full bg-blue px-2 py-1 text-xs text-haze">{tp.cover}</span>}
+                        {isCover && <span className="absolute start-2 top-2 rounded-full bg-blue px-2 py-0.5 text-[11px] font-semibold text-haze">{tp.cover}</span>}
                       </div>
                       <div className="flex flex-wrap items-center gap-1 p-2 text-xs">
                         {!gone && !isCover && (
-                          <button type="button" onClick={() => photos.cover(img.id)} className="rounded-full px-2 py-1 hover:bg-ink/8">{tp.makeCover}</button>
+                          <button type="button" onClick={() => photos.cover(img.id)} className="ad-btn-ghost px-2">{tp.makeCover}</button>
                         )}
                         {!gone && (
                           <>
-                            <button type="button" aria-label={tp.moveUp} onClick={() => photos.move(img.id, -1)} className="rounded-full px-2 py-1 hover:bg-ink/8">{lang === "ar" ? "→" : "←"}</button>
-                            <button type="button" aria-label={tp.moveDown} onClick={() => photos.move(img.id, 1)} className="rounded-full px-2 py-1 hover:bg-ink/8">{lang === "ar" ? "←" : "→"}</button>
+                            <button type="button" aria-label={tp.moveUp} onClick={() => photos.move(img.id, -1)} className="ad-btn-ghost px-2">{lang === "ar" ? "→" : "←"}</button>
+                            <button type="button" aria-label={tp.moveDown} onClick={() => photos.move(img.id, 1)} className="ad-btn-ghost px-2">{lang === "ar" ? "←" : "→"}</button>
                           </>
                         )}
-                        <button type="button" onClick={() => photos.toggleRemove(img.id)} className="ms-auto rounded-full px-2 py-1 text-[#b02a26] hover:bg-[#d1342f]/8 dark:text-[#ff8f8a]">
+                        <button type="button" onClick={() => photos.toggleRemove(img.id)} className="ad-btn-ghost ms-auto px-2 text-[#b02a26] hover:bg-[#d1342f]/8 hover:text-[#b02a26] dark:text-[#ff8f8a]">
                           {gone ? tp.undoRemove : tp.removeImage}
                         </button>
                       </div>
@@ -376,16 +379,16 @@ export function ProductForm({
                     <div className="relative aspect-[4/5]">
                       {/* eslint-disable-next-line @next/next/no-img-element -- local preview (blob: URL) */}
                       <img src={a.url} alt="" className="absolute inset-0 size-full object-cover" />
-                      <span className="eyebrow absolute start-2 top-2 rounded-full bg-canvas/90 px-2 py-1 text-xs">{tp.newBadge}</span>
+                      <span className="absolute start-2 top-2 rounded-full bg-canvas/90 px-2 py-0.5 text-[11px] font-semibold">{tp.newBadge}</span>
                     </div>
                     <div className="flex p-2 text-xs">
-                      <button type="button" onClick={() => photos.drop(i)} className="ms-auto rounded-full px-2 py-1 text-[#b02a26] hover:bg-[#d1342f]/8 dark:text-[#ff8f8a]">{tp.removeImage}</button>
+                      <button type="button" onClick={() => photos.drop(i)} className="ad-btn-ghost ms-auto px-2 text-[#b02a26] hover:bg-[#d1342f]/8 hover:text-[#b02a26] dark:text-[#ff8f8a]">{tp.removeImage}</button>
                     </div>
                   </li>
                 ))}
                 {totalPhotos < MAX_IMAGES && (
                   <li>
-                    <label className="grid aspect-[4/5] cursor-pointer place-items-center rounded-xl border-2 border-dashed border-ink/25 text-center text-sm hover:border-ink/60 focus-within:border-ink">
+                    <label className="grid aspect-[4/5] cursor-pointer place-items-center rounded-xl border-2 border-dashed border-ink/20 bg-canvas/40 text-center text-sm text-muted transition-colors hover:border-blue/50 hover:text-ink focus-within:border-blue">
                       <span>
                         <span aria-hidden className="block text-3xl leading-none">+</span>
                         {tp.addImages}
@@ -447,18 +450,18 @@ export function ProductForm({
 
             <Panel title={tp.visibility}>
               <label className="flex cursor-pointer items-start gap-3 text-sm">
-                <input type="checkbox" checked={f.isActive} onChange={set("isActive")} className="mt-0.5 size-4 accent-[var(--color-ink)]" />
+                <input type="checkbox" checked={f.isActive} onChange={set("isActive")} className="mt-0.5 size-4 accent-[var(--color-blue)]" />
                 {tp.active}
               </label>
               <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm">
-                <input type="checkbox" checked={f.isFeatured} onChange={set("isFeatured")} className="mt-0.5 size-4 accent-[var(--color-ink)]" />
+                <input type="checkbox" checked={f.isFeatured} onChange={set("isFeatured")} className="mt-0.5 size-4 accent-[var(--color-blue)]" />
                 {tp.featuredLabel}
               </label>
             </Panel>
 
             {!readOnly && (
               <div>
-                <button type="submit" disabled={save.isPending || photos.preparing} className="w-full rounded-full bg-blue px-6 py-3 font-semibold text-haze hover:bg-blue-deep disabled:opacity-60">
+                <button type="submit" disabled={save.isPending || photos.preparing} className="ad-btn-primary h-10 w-full">
                   {save.isPending ? tp.saving : product ? tp.save : tp.create}
                 </button>
                 <div role="status" className="mt-3 min-h-5 text-sm">
@@ -477,7 +480,7 @@ export function ProductForm({
                     type="button"
                     disabled={del.isPending}
                     onClick={() => window.confirm(tp.deleteConfirm) && del.mutate(undefined, { onSuccess: () => router.replace(href("/admin/products")) })}
-                    className="mt-4 w-full rounded-full border border-[#d1342f]/40 px-6 py-2.5 text-sm font-semibold text-[#b02a26] hover:bg-[#d1342f]/8 disabled:opacity-50 dark:text-[#ff8f8a]"
+                    className="ad-btn-danger mt-4 w-full"
                   >
                     {del.isPending ? tp.deleting : tp.delete}
                   </button>

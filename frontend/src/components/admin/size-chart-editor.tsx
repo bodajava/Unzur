@@ -20,8 +20,7 @@ interface Choice {
   preview: string | null;
 }
 
-const input =
-  "mt-2 w-full rounded-xl border bg-transparent px-4 py-3 text-base focus:outline-none border-ink/20 hover:border-ink/45 focus:border-ink";
+const input = "ad-input mt-1.5";
 
 let nextKey = 0;
 const fromChart = (chart: SizeChart | null): Choice[] =>
@@ -31,12 +30,12 @@ const blank = (): Choice => ({ key: `c${nextKey++}`, label: "", url: null, file:
 /** iOS-style on/off switch. */
 function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 text-sm font-semibold">
+    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-lg border border-ink/10 px-4 py-3 text-sm font-medium dark:border-white/8">
       {label}
       <span className="relative inline-flex shrink-0">
         <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
-        <span className="h-7 w-12 rounded-full bg-ink/20 transition-colors duration-300 peer-checked:bg-blue peer-focus-visible:ring-2 peer-focus-visible:ring-ink peer-focus-visible:ring-offset-2" />
-        <span className="absolute top-0.5 start-0.5 size-6 rounded-full bg-white shadow-md transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] peer-checked:translate-x-5 rtl:peer-checked:-translate-x-5" />
+        <span className="h-6 w-11 rounded-full bg-ink/20 transition-colors duration-300 peer-checked:bg-blue peer-focus-visible:ring-2 peer-focus-visible:ring-blue/40 peer-focus-visible:ring-offset-2" />
+        <span className="absolute top-0.5 start-0.5 size-5 rounded-full bg-white shadow-md transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] peer-checked:translate-x-5 rtl:peer-checked:-translate-x-5" />
       </span>
     </label>
   );
@@ -120,7 +119,7 @@ export function SizeChartEditor({ productId, chart }: { productId: string; chart
 
   return (
     <Panel title={ts.title}>
-      <p className="mb-5 max-w-2xl text-sm text-muted">{ts.intro}</p>
+      <p className="-mt-1 mb-5 max-w-2xl text-xs text-muted">{ts.intro}</p>
       <div className="max-w-2xl space-y-6">
         <Switch
           label={ts.enable}
@@ -133,7 +132,7 @@ export function SizeChartEditor({ productId, chart }: { productId: string; chart
         {!enabled && <p className="-mt-3 text-xs text-muted">{ts.off}</p>}
 
         <div>
-          <label htmlFor={`${uid}-title`} className="text-sm font-semibold">
+          <label htmlFor={`${uid}-title`} className="text-xs font-medium text-muted">
             {ts.buttonName}
           </label>
           <input
@@ -147,7 +146,7 @@ export function SizeChartEditor({ productId, chart }: { productId: string; chart
             }}
             className={input}
           />
-          <p className="mt-2 text-xs text-muted">{ts.buttonHint}</p>
+          <p className="mt-1.5 text-xs text-muted">{ts.buttonHint}</p>
         </div>
 
         <div>
@@ -157,7 +156,7 @@ export function SizeChartEditor({ productId, chart }: { productId: string; chart
             {choices.map((c, i) => {
               const src = c.preview ?? c.url;
               return (
-                <li key={c.key} className="overflow-hidden rounded-xl bg-canvas/70">
+                <li key={c.key} className="overflow-hidden rounded-xl border border-ink/10 bg-canvas/40 dark:border-white/8">
                   <label className="group relative grid aspect-[4/5] cursor-pointer place-items-center overflow-hidden border-b border-ink/10 text-center text-sm">
                     {src ? (
                       c.preview ? (
@@ -190,7 +189,7 @@ export function SizeChartEditor({ productId, chart }: { productId: string; chart
                     />
                   </label>
                   <div className="p-3">
-                    <label htmlFor={`${uid}-${c.key}`} className="text-xs font-semibold">
+                    <label htmlFor={`${uid}-${c.key}`} className="text-xs font-medium text-muted">
                       {ts.choiceName}
                     </label>
                     <input
@@ -200,7 +199,7 @@ export function SizeChartEditor({ productId, chart }: { productId: string; chart
                       placeholder={i === 0 ? ts.choicePlaceholder : "English"}
                       value={c.label}
                       onChange={(e) => edit(c.key, { label: e.target.value })}
-                      className={`${input} mt-1 py-2 text-sm`}
+                      className={input}
                     />
                     <button
                       type="button"
@@ -208,7 +207,7 @@ export function SizeChartEditor({ productId, chart }: { productId: string; chart
                         touch();
                         setChoices((cs) => cs.filter((x) => x.key !== c.key));
                       }}
-                      className="mt-2 rounded-full px-2 py-1 text-xs text-[#b02a26] hover:bg-[#d1342f]/8 dark:text-[#ff8f8a]"
+                      className="ad-btn-ghost mt-2 h-7 px-2 text-xs text-[#b02a26] hover:bg-[#d1342f]/8 hover:text-[#b02a26] dark:text-[#ff8f8a]"
                     >
                       {ts.remove}
                     </button>
@@ -224,7 +223,7 @@ export function SizeChartEditor({ productId, chart }: { productId: string; chart
                     touch();
                     setChoices((cs) => [...cs, blank()]);
                   }}
-                  className="grid aspect-[4/5] w-full place-items-center rounded-xl border-2 border-dashed border-ink/25 text-sm hover:border-ink/60"
+                  className="grid aspect-[4/5] w-full place-items-center rounded-xl border-2 border-dashed border-ink/20 bg-canvas/40 text-sm text-muted transition-colors hover:border-blue/50 hover:text-ink"
                 >
                   <span>
                     <span aria-hidden className="block text-3xl leading-none">+</span>
@@ -241,7 +240,7 @@ export function SizeChartEditor({ productId, chart }: { productId: string; chart
             type="button"
             onClick={submit}
             disabled={save.isPending || preparing}
-            className="rounded-full bg-blue px-6 py-3 font-semibold text-haze hover:bg-blue-deep disabled:opacity-60"
+            className="ad-btn-primary h-10 px-5"
           >
             {save.isPending ? ts.saving : ts.save}
           </button>

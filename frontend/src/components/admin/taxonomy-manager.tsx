@@ -7,7 +7,8 @@ import { fmt, localized, plural } from "@/i18n/format";
 import { catalogApi, useTaxonomy, useTaxonomyChange, type Taxonomy } from "@/lib/admin/api";
 import { type AdminBrand, type AdminCategory } from "@/lib/admin/types";
 import { errorMessage } from "@/lib/api/errors";
-import { Panel, Skeleton } from "./ui";
+import { CornerDownLeft, Pencil, Plus, Trash2 } from "lucide-react";
+import { EmptyRow, Pill, Skeleton, TableCard } from "./ui";
 import { prepareImage } from "@/lib/admin/prepare-image";
 
 type Item = AdminCategory | AdminBrand;
@@ -25,7 +26,7 @@ interface Draft {
 }
 
 const input =
-  "mt-2 w-full rounded-xl border border-ink/20 bg-transparent px-4 py-2.5 text-sm focus:border-ink focus:outline-none aria-[invalid=true]:border-[#d1342f]";
+  "ad-input mt-1.5";
 
 function Editor({
   kind,
@@ -78,34 +79,34 @@ function Editor({
 
   const current = item ? imageOf(item) : null;
   return (
-    <form onSubmit={submit} className="rounded-xl border border-ink/10 dark:border-white/8 p-4" noValidate>
+    <form onSubmit={submit} className="rounded-xl border border-ink/10 bg-canvas/40 p-4 dark:border-white/8" noValidate>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="text-sm font-semibold">
+        <label className="text-xs font-medium text-muted">
           {tc.name}
           <input value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} lang="en" dir="ltr" aria-invalid={!!problem} className={input} />
         </label>
-        <label className="text-sm font-semibold">
+        <label className="text-xs font-medium text-muted">
           {tc.slug}
           <input value={d.slug} onChange={(e) => setD({ ...d, slug: e.target.value })} dir="ltr" placeholder={tc.slugHint} className={`${input} rtl:text-right`} />
         </label>
-        <label className="text-sm font-semibold sm:col-span-2">
+        <label className="text-xs font-medium text-muted sm:col-span-2">
           {tc.description}
           <textarea rows={2} value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} lang="en" dir="ltr" className={`${input} resize-y`} />
         </label>
         {kind === "categories" && (
           <>
-            <label className="text-sm font-semibold">
+            <label className="text-xs font-medium text-muted">
               {tc.nameAr}
               <input value={d.nameAr} onChange={(e) => setD({ ...d, nameAr: e.target.value })} lang="ar" dir="rtl" className={input} />
             </label>
-            <label className="text-sm font-semibold sm:col-span-2">
+            <label className="text-xs font-medium text-muted sm:col-span-2">
               {tc.descriptionAr}
               <textarea rows={2} value={d.descriptionAr} onChange={(e) => setD({ ...d, descriptionAr: e.target.value })} lang="ar" dir="rtl" className={`${input} resize-y`} />
             </label>
           </>
         )}
         {kind === "categories" && (
-          <label className="text-sm font-semibold">
+          <label className="text-xs font-medium text-muted">
             {tc.parent}
             <select value={d.parentId} onChange={(e) => setD({ ...d, parentId: e.target.value })} className={input}>
               <option value="" className="bg-canvas">{tc.noParent}</option>
@@ -117,7 +118,7 @@ function Editor({
             </select>
           </label>
         )}
-        <div className="text-sm font-semibold">
+        <div className="text-xs font-medium text-muted">
           {kind === "categories" ? tc.image : tc.logo}
           <div className="mt-2 flex items-center gap-3">
             {(preview || current) && (
@@ -130,7 +131,7 @@ function Editor({
                 )}
               </span>
             )}
-            <label className="cursor-pointer rounded-full border border-ink/25 px-4 py-2 text-xs font-semibold hover:border-ink">
+            <label className="ad-btn ad-btn-sm cursor-pointer">
               {tc.chooseImage}
               <input
                 id={`${uid}-file`}
@@ -155,14 +156,14 @@ function Editor({
           </div>
         </div>
         <label className="flex items-center gap-2 text-sm sm:col-span-2">
-          <input type="checkbox" checked={d.isActive} onChange={(e) => setD({ ...d, isActive: e.target.checked })} className="size-4 accent-[var(--color-ink)]" />
+          <input type="checkbox" checked={d.isActive} onChange={(e) => setD({ ...d, isActive: e.target.checked })} className="size-4 accent-[var(--color-blue)]" />
           {tc.visible}
         </label>
       </div>
       {(problem || save.isError) && <p className="mt-3 text-xs text-[#d1342f]">{problem ?? errorMessage(save.error, t)}</p>}
       <div className="mt-4 flex justify-end gap-2">
-        <button type="button" onClick={onDone} className="rounded-full px-4 py-2 text-sm hover:bg-ink/8">{tc.cancel}</button>
-        <button type="submit" disabled={save.isPending} className="rounded-full bg-blue px-5 py-2 text-sm font-semibold text-haze hover:bg-blue-deep disabled:opacity-50">
+        <button type="button" onClick={onDone} className="ad-btn-ghost h-9 px-3.5">{tc.cancel}</button>
+        <button type="submit" disabled={save.isPending} className="ad-btn-primary">
           {save.isPending ? tc.saving : tc.save}
         </button>
       </div>
@@ -187,60 +188,72 @@ export function TaxonomyManager({ kind }: { kind: Taxonomy }) {
   const parents = kind === "categories" ? cats.filter((c) => !c.parentId) : [];
 
   return (
-    <Panel
+    <TableCard
       title={kind === "categories" ? tc.categories : tc.brands}
-      action={
+      count={data?.length}
+      actions={
         editing !== "new" && (
-          <button type="button" onClick={() => setEditing("new")} className="rounded-full border border-ink/25 px-4 py-1.5 text-sm hover:border-ink">
-            + {tc.add}
+          <button type="button" onClick={() => setEditing("new")} className="ad-btn ad-btn-sm">
+            <Plus className="size-3.5" aria-hidden /> {tc.add}
           </button>
         )
       }
+      toolbar={<p className="text-xs text-muted">{kind === "categories" ? tc.categoriesHint : tc.brandsHint}</p>}
     >
-      <p className="mb-4 text-sm text-muted">{kind === "categories" ? tc.categoriesHint : tc.brandsHint}</p>
-      {editing === "new" && (
-        <div className="mb-4">
-          <Editor kind={kind} parents={parents} onDone={() => setEditing(null)} />
+      {(editing === "new" || isError || remove.isError) && (
+        <div className="space-y-3 border-b border-ink/10 p-5 dark:border-white/8">
+          {editing === "new" && <Editor kind={kind} parents={parents} onDone={() => setEditing(null)} />}
+          {isError && <p className="text-sm text-[#d1342f]">{errorMessage(error, t)}</p>}
+          {remove.isError && <p className="text-xs text-[#d1342f]">{errorMessage(remove.error, t)}</p>}
         </div>
       )}
-      {isError && <p className="text-sm text-[#d1342f]">{errorMessage(error, t)}</p>}
       {!data ? (
-        <Skeleton className="h-32" />
+        <div className="p-5">
+          <Skeleton className="h-32" />
+        </div>
       ) : ordered.length === 0 ? (
-        <p className="text-sm text-muted">{tc.empty}</p>
+        <EmptyRow>{tc.empty}</EmptyRow>
       ) : (
-        <ul className="divide-y divide-ink/10">
+        <ul className="divide-y divide-ink/8 dark:divide-white/6">
           {ordered.map((item) => {
             const child = "parentId" in item && !!item.parentId;
             const img = imageOf(item);
             return (
-              <li key={item.id} className={`py-3 ${child ? "ps-6" : ""}`}>
+              <li key={item.id} className={`px-5 py-3 transition-colors hover:bg-ink/[0.035] ${child ? "ps-10" : ""}`}>
                 {editing === item.id ? (
                   <Editor kind={kind} item={item} parents={parents} onDone={() => setEditing(null)} />
                 ) : (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-canvas/70">
+                  <div className="flex items-center gap-3">
+                    {child && <CornerDownLeft className="size-3.5 shrink-0 text-muted ltr:-scale-x-100" aria-hidden />}
+                    <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-ink/10 bg-canvas/70 dark:border-white/8">
                       {img ? <Image src={img} alt="" fill sizes="40px" className="object-cover" /> : <span lang="en" className="display text-xs text-soft">{item.name.slice(0, 2)}</span>}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">
-                        {child && <span className="text-muted">↳ </span>}
-                        {localized(lang, item.name, "nameAr" in item ? item.nameAr : null)}
-                        {!item.isActive && <span className="ms-2 rounded-full bg-ink/8 px-2 py-0.5 text-xs font-normal text-muted">{tc.hidden}</span>}
+                      <p className="flex items-center gap-2 font-medium">
+                        <span className="truncate">{localized(lang, item.name, "nameAr" in item ? item.nameAr : null)}</span>
+                        {!item.isActive && <Pill>{tc.hidden}</Pill>}
                       </p>
-                      <p className="text-xs text-muted">
-                        <span dir="ltr">/{item.slug}</span> · {plural(lang, tc.products, item.productCount)}
+                      <p dir="ltr" className="truncate text-xs text-muted rtl:text-right">
+                        /{item.slug}
                       </p>
                     </div>
-                    <button type="button" onClick={() => setEditing(item.id)} className="rounded-full px-3 py-1.5 text-sm hover:bg-ink/8">{tc.edit}</button>
-                    <button
-                      type="button"
-                      disabled={remove.isPending}
-                      onClick={() => window.confirm(fmt(tc.removeConfirm, { name: item.name })) && remove.mutate(item.id)}
-                      className="rounded-full px-3 py-1.5 text-sm text-[#b02a26] hover:bg-[#d1342f]/8 dark:text-[#ff8f8a]"
-                    >
-                      {tc.remove}
-                    </button>
+                    <span className="hidden text-xs text-muted tabular-nums sm:inline">{plural(lang, tc.products, item.productCount)}</span>
+                    <span className="flex gap-0.5">
+                      <button type="button" onClick={() => setEditing(item.id)} className="ad-btn-ghost" title={tc.edit}>
+                        <Pencil className="size-3.5" aria-hidden />
+                        <span className="sr-only">{tc.edit}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={remove.isPending}
+                        title={tc.remove}
+                        onClick={() => window.confirm(fmt(tc.removeConfirm, { name: item.name })) && remove.mutate(item.id)}
+                        className="ad-btn-ghost text-[#b02a26] hover:bg-[#d1342f]/8 hover:text-[#b02a26] dark:text-[#ff8f8a]"
+                      >
+                        <Trash2 className="size-3.5" aria-hidden />
+                        <span className="sr-only">{tc.remove}</span>
+                      </button>
+                    </span>
                   </div>
                 )}
               </li>
@@ -248,7 +261,6 @@ export function TaxonomyManager({ kind }: { kind: Taxonomy }) {
           })}
         </ul>
       )}
-      {remove.isError && <p className="mt-2 text-xs text-[#d1342f]">{errorMessage(remove.error, t)}</p>}
-    </Panel>
+    </TableCard>
   );
 }

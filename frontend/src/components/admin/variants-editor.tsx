@@ -2,13 +2,14 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { Plus } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 import { useAddVariant, useDeleteVariant, useUpdateVariant } from "@/lib/admin/api";
 import type { AdminImage, AdminVariant } from "@/lib/admin/types";
 import { errorMessage } from "@/lib/api/errors";
 import { colorOf, imageIdOf } from "@/lib/colors";
 import { MONEY, toEgp, toPiasters } from "./money";
-import { Panel } from "./ui";
+import { TableCard } from "./ui";
 
 interface Row {
   name: string;
@@ -76,7 +77,7 @@ function PhotoPick({ images, value, onChange }: { images: AdminImage[]; value: s
         )}
       </button>
       {open && (
-        <div className="absolute top-12 z-20 w-56 rounded-xl border border-ink/15 bg-canvas p-3 shadow-xl">
+        <div className="absolute top-12 z-20 w-56 rounded-xl border border-ink/12 bg-canvas p-3 shadow-xl dark:border-white/10">
           <div className="grid grid-cols-3 gap-2">
             {images.map((img) => (
               <button
@@ -101,7 +102,7 @@ function PhotoPick({ images, value, onChange }: { images: AdminImage[]; value: s
                 onChange("");
                 setOpen(false);
               }}
-              className="nav-link mt-2 text-xs text-muted"
+              className="ad-btn-ghost mt-2 h-7 px-2 text-xs"
             >
               {tp.noPhoto}
             </button>
@@ -116,7 +117,7 @@ function PhotoPick({ images, value, onChange }: { images: AdminImage[]; value: s
 const PRESETS = ["#111111", "#f4f1ea", "#d1342f", "#1b44ff", "#1f9d55", "#f5b301", "#8b5a2b", "#9aa0a6"];
 
 const cell =
-  "w-full rounded-lg border border-ink/20 bg-transparent px-2.5 py-2 text-sm focus:border-ink focus:outline-none aria-[invalid=true]:border-[#d1342f]";
+  "ad-input h-8 px-2.5";
 
 function valid(r: Row) {
   return (
@@ -168,7 +169,7 @@ function Fields({ row, onChange, images }: { row: Row; onChange: (r: Row) => voi
           {!row.color && <span aria-hidden="true" className="text-xs text-muted">+</span>}
         </button>
         {open && (
-          <div className="absolute top-10 z-20 w-48 rounded-xl border border-ink/15 bg-canvas p-3 shadow-xl">
+          <div className="absolute top-10 z-20 w-48 rounded-xl border border-ink/12 bg-canvas p-3 shadow-xl dark:border-white/10">
             <div className="grid grid-cols-4 gap-2">
               {PRESETS.map((c) => (
                 <button
@@ -201,7 +202,7 @@ function Fields({ row, onChange, images }: { row: Row; onChange: (r: Row) => voi
                   onChange({ ...row, color: "" });
                   setOpen(false);
                 }}
-                className="nav-link mt-2 text-xs text-muted"
+                className="ad-btn-ghost mt-2 h-7 px-2 text-xs"
               >
                 {tp.clearColor}
               </button>
@@ -211,7 +212,7 @@ function Fields({ row, onChange, images }: { row: Row; onChange: (r: Row) => voi
       </div>
       <PhotoPick images={images} value={row.imageId} onChange={(imageId) => onChange({ ...row, imageId })} />
       <label className="flex items-center justify-center">
-        <input type="checkbox" checked={row.isActive} onChange={set("isActive")} aria-label={tp.variantActive} className="size-4 accent-[var(--color-ink)]" />
+        <input type="checkbox" checked={row.isActive} onChange={set("isActive")} aria-label={tp.variantActive} className="size-4 accent-[var(--color-blue)]" />
       </label>
     </>
   );
@@ -225,7 +226,7 @@ function ExistingRow({ productId, variant, images }: { productId: string; varian
   const remove = useDeleteVariant(productId);
   const dirty = JSON.stringify(row) !== JSON.stringify(fromVariant(variant));
   return (
-    <li className="py-3">
+    <li className="px-5 py-2.5 transition-colors hover:bg-ink/[0.035]">
       <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[1.4fr_1fr_0.8fr_0.8fr_0.6fr_3.5rem_3.5rem_3.5rem_9rem]">
         <Fields row={row} onChange={setRow} images={images} />
         <div className="col-span-2 flex justify-end gap-2 sm:col-span-1">
@@ -247,7 +248,7 @@ function ExistingRow({ productId, variant, images }: { productId: string; varian
                 },
               })
             }
-            className="rounded-full bg-blue px-4 py-2 text-xs font-semibold text-haze hover:bg-blue-deep disabled:opacity-30"
+            className="ad-btn ad-btn-sm"
           >
             {tp.saveVariant}
           </button>
@@ -255,7 +256,7 @@ function ExistingRow({ productId, variant, images }: { productId: string; varian
             type="button"
             disabled={remove.isPending}
             onClick={() => window.confirm(tp.removeVariantConfirm) && remove.mutate(variant.id)}
-            className="rounded-full px-3 py-2 text-xs text-[#b02a26] hover:bg-[#d1342f]/8 dark:text-[#ff8f8a]"
+            className="ad-btn-ghost text-xs text-[#b02a26] hover:bg-[#d1342f]/8 hover:text-[#b02a26] dark:text-[#ff8f8a]"
           >
             {tp.removeVariant}
           </button>
@@ -273,11 +274,18 @@ export function VariantsEditor({ productId, variants, images }: { productId: str
   const add = useAddVariant(productId);
 
   return (
-    <Panel title={tp.variants}>
-      <p className="mb-1 text-sm text-muted">{tp.variantsHint}</p>
-      <p className="mb-1 text-sm text-muted">{tp.colorHint}</p>
-      <p className="mb-4 text-sm text-muted">{images.length ? tp.photoHint : tp.needPhotos}</p>
-      <div className="hidden grid-cols-[1.4fr_1fr_0.8fr_0.8fr_0.6fr_3.5rem_3.5rem_3.5rem_9rem] gap-2 px-0.5 text-xs text-muted sm:grid">
+    <TableCard
+      title={tp.variants}
+      count={variants.length}
+      toolbar={
+        <div className="space-y-0.5 text-xs text-muted">
+          <p>{tp.variantsHint}</p>
+          <p>{tp.colorHint}</p>
+          <p>{images.length ? tp.photoHint : tp.needPhotos}</p>
+        </div>
+      }
+    >
+      <div className="hidden grid-cols-[1.4fr_1fr_0.8fr_0.8fr_0.6fr_3.5rem_3.5rem_3.5rem_9rem] gap-2 border-b border-ink/10 px-5 py-2.5 text-xs text-muted sm:grid dark:border-white/8">
         <span>{tp.variantName}</span>
         <span>{tp.variantSku}</span>
         <span>{tp.variantPrice}</span>
@@ -288,14 +296,14 @@ export function VariantsEditor({ productId, variants, images }: { productId: str
         <span className="text-center">{tp.variantActive}</span>
         <span />
       </div>
-      {variants.length === 0 && <p className="py-3 text-sm text-muted">{tp.noVariants}</p>}
-      <ul className="divide-y divide-ink/10">
+      {variants.length === 0 && <p className="px-5 py-6 text-center text-sm text-muted">{tp.noVariants}</p>}
+      <ul className="divide-y divide-ink/8 dark:divide-white/6">
         {variants.map((v) => (
           <ExistingRow key={`${v.id}-${v.price}-${v.stock}-${v.isActive}-${v.name}-${v.nameAr}-${v.sku}-${v.salePrice}-${colorOf(v.attributes)}-${imageIdOf(v.attributes)}`} productId={productId} variant={v} images={images} />
         ))}
       </ul>
       <form
-        className="mt-3 border-t border-ink/10 pt-4"
+        className="border-t border-ink/10 bg-canvas/40 px-5 py-4 dark:border-white/8"
         onSubmit={(e) => {
           e.preventDefault();
           if (!valid(draft)) return;
@@ -319,13 +327,13 @@ export function VariantsEditor({ productId, variants, images }: { productId: str
           <button
             type="submit"
             disabled={!valid(draft) || add.isPending}
-            className="col-span-2 rounded-full border border-ink/30 px-4 py-2 text-xs font-semibold hover:border-ink disabled:opacity-30 sm:col-span-1"
+            className="ad-btn-primary ad-btn-sm col-span-2 sm:col-span-1"
           >
-            + {tp.addVariant}
+            <Plus className="size-3.5" aria-hidden /> {tp.addVariant}
           </button>
         </div>
         {add.isError && <p className="mt-1 text-xs text-[#d1342f]">{errorMessage(add.error, t)}</p>}
       </form>
-    </Panel>
+    </TableCard>
   );
 }

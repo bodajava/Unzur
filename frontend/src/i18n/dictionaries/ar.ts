@@ -734,6 +734,7 @@ export const ar: Dictionary = {
       deleted: "محذوف",
       anyCategory: "كل الفئات",
       col: { product: "المنتج", category: "الفئة", price: "السعر", stock: "المخزون", state: "الحالة" },
+      edit: "تعديل",
       featured: "في الصفحة الرئيسية",
       lowStock: "قليل",
       soldOut: "خلصان",
@@ -1110,6 +1111,7 @@ export const ar: Dictionary = {
       hiddenCode: "بيظهر بعد الدفع",
       required: "املأ الخانة دي.",
       invalidValue: "راجع القيمة دي.",
+      col: { code: "الكود", status: "الحالة", value: "الخصم", usage: "الاستخدام", period: "المدة", balance: "الرصيد", source: "المصدر" },
     },
     order: {
       progress: "مراحل الطلب",

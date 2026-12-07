@@ -7,7 +7,8 @@ import { formatDate, formatDateTime, formatPrice } from "@/i18n/format";
 import { useAdminOrders, useCustomer } from "@/lib/admin/api";
 import { errorMessage } from "@/lib/api/errors";
 import { OrderStatusBadge, PaymentStatusText } from "./status-badge";
-import { Panel, Skeleton } from "./ui";
+import { ArrowLeft, Mail, MessageCircle, Phone } from "lucide-react";
+import { Avatar, EmptyRow, Pager, Panel, Pill, Skeleton, TableCard } from "./ui";
 
 /**
  * One customer at a glance (like Shopify's customer page): who they are, what
@@ -37,39 +38,43 @@ export function CustomerDetail({ identifier }: { identifier: string }) {
 
   return (
     <div>
-      <Link href={href("/admin/customers")} className="nav-link text-sm text-muted">
-        <span className="inline-block rtl:rotate-180">←</span> {tc.back}
+      <Link href={href("/admin/customers")} className="ad-btn-ghost -ms-2.5">
+        <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden /> {tc.back}
       </Link>
 
       {!c ? (
-        <Skeleton className="mt-6 h-40" />
+        <Skeleton className="mt-4 h-40" />
       ) : (
         <>
-          <div className="mt-4 mb-8 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 lang="en" dir="auto" className="display text-[clamp(2rem,4vw,3rem)]">
+          <div className="mt-3 mb-6 flex flex-wrap items-center gap-4 border-b border-ink/10 pb-5">
+            <Avatar name={c.name || c.email} className="size-12 text-sm" />
+            <div className="min-w-0">
+              <h1 lang="en" dir="auto" className="truncate text-[clamp(1.5rem,2.4vw,2rem)] font-semibold tracking-tight">
                 {c.name || c.email}
               </h1>
-              <p className="mt-2 text-sm text-muted">
-                <span className={`me-2 rounded-full px-2 py-0.5 text-xs ${c.isRegistered ? "bg-blue/10 text-blue dark:text-[#a3b3ff]" : "bg-ink/8"}`}>
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+                <Pill tone={c.isRegistered ? "accent" : "muted"} dot={false}>
                   {c.isRegistered ? t.admin.customers.registered : t.admin.customers.guest}
-                </span>
+                </Pill>
                 {tc.since} {formatDate(c.firstSeenAt, lang)}
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-ink/10 bg-ink/10 lg:grid-cols-4 dark:border-white/8 dark:bg-white/8">
             {[
               // Every order (any status), like the list below; spend counts completed sales only.
-              [tc.orders, String(orders.data?.meta.total ?? c.ordersCount)],
-              [tc.spent, formatPrice(c.totalSpent, lang)],
-              [tc.aov, formatPrice(c.ordersCount ? Math.round(c.totalSpent / c.ordersCount) : 0, lang)],
-              [tc.last, c.lastOrderAt ? formatDate(c.lastOrderAt, lang) : "—"],
-            ].map(([label, value]) => (
-              <div key={label} className="rounded-xl border border-ink/10 bg-panel p-5 dark:border-white/8">
-                <p className="eyebrow text-muted">{label}</p>
-                <p className="mt-3 text-[clamp(1.3rem,2.2vw,1.8rem)] font-semibold tabular-nums">{value}</p>
+              [tc.orders, String(orders.data?.meta.total ?? c.ordersCount), "bg-blue"],
+              [tc.spent, formatPrice(c.totalSpent, lang), "bg-[#1f9d55]"],
+              [tc.aov, formatPrice(c.ordersCount ? Math.round(c.totalSpent / c.ordersCount) : 0, lang), "bg-[#7b5cff]"],
+              [tc.last, c.lastOrderAt ? formatDate(c.lastOrderAt, lang) : "—", "bg-[#f5b301]"],
+            ].map(([label, value, dot]) => (
+              <div key={label} className="bg-panel p-5">
+                <p className="flex items-center gap-2 text-xs text-muted">
+                  <span aria-hidden className={`size-2 rounded-full ${dot}`} />
+                  {label}
+                </p>
+                <p className="mt-2 text-[clamp(1.2rem,2vw,1.6rem)] font-semibold tabular-nums">{value}</p>
               </div>
             ))}
           </div>
@@ -77,56 +82,60 @@ export function CustomerDetail({ identifier }: { identifier: string }) {
       )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem]">
-        <Panel
+        <TableCard
           title={tc.ordersTitle}
-          action={
-            <Link href={`${href("/admin/orders")}?customer=${encodeURIComponent(identifier)}`} className="nav-link text-xs">
-              {tc.allOrders} {t.common.arrow}
+          count={orders.data?.meta.total}
+          actions={
+            <Link href={`${href("/admin/orders")}?customer=${encodeURIComponent(identifier)}`} className="ad-btn ad-btn-sm">
+              {tc.allOrders}
             </Link>
+          }
+          footer={
+            orders.data && orders.data.meta.totalPages > 1 ? (
+              <Pager page={orders.data.meta.page} pages={orders.data.meta.totalPages} onPage={setPage} prev={t.shop.prev} next={t.shop.next} label={t.shop.pagination} />
+            ) : undefined
           }
         >
           {!orders.data ? (
-            <Skeleton className="h-48" />
+            <div className="p-5">
+              <Skeleton className="h-48" />
+            </div>
           ) : orders.data.items.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted">{tc.noOrders}</p>
+            <EmptyRow>{tc.noOrders}</EmptyRow>
           ) : (
-            <>
-              <ul className="divide-y divide-ink/8">
+            <table className="ad-table min-w-[36rem]">
+              <thead>
+                <tr>
+                  <th scope="col">{t.admin.orders.col.order}</th>
+                  <th scope="col">{t.admin.orders.col.date}</th>
+                  <th scope="col">{t.admin.orders.col.status}</th>
+                  <th scope="col" className="text-end">
+                    {t.admin.orders.col.total}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
                 {orders.data.items.map((o) => (
-                  <li key={o.id}>
-                    <Link href={href(`/admin/orders/${o.id}`)} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 hover:bg-ink/[0.03]">
-                      <span className="min-w-0">
-                        <span dir="ltr" className="block font-mono text-sm font-semibold">
-                          {o.orderNumber}
-                        </span>
-                        <span className="block text-xs text-muted">
-                          {formatDateTime(o.createdAt, lang)} · {t.paymentMethod[o.paymentMethod]} · <PaymentStatusText status={o.paymentStatus} />
-                        </span>
+                  <tr key={o.id}>
+                    <td>
+                      <Link href={href(`/admin/orders/${o.id}`)} dir="ltr" className="block font-mono text-sm font-semibold hover:underline rtl:text-right">
+                        {o.orderNumber}
+                      </Link>
+                      <span className="block text-xs text-muted">
+                        {t.paymentMethod[o.paymentMethod]} · <PaymentStatusText status={o.paymentStatus} />
                       </span>
-                      <span className="flex items-center gap-4">
-                        <OrderStatusBadge status={o.status} />
-                        <span className="w-28 text-end font-semibold tabular-nums">{formatPrice(o.totalAmount, lang)}</span>
-                      </span>
-                    </Link>
-                  </li>
+                    </td>
+                    <td className="text-xs whitespace-nowrap text-muted tabular-nums">{formatDateTime(o.createdAt, lang)}</td>
+                    <td>
+                      <OrderStatusBadge status={o.status} />
+                    </td>
+                    <td className="text-end font-semibold tabular-nums">{formatPrice(o.totalAmount, lang)}</td>
+                  </tr>
                 ))}
-              </ul>
-              {orders.data.meta.totalPages > 1 && (
-                <div className="mt-4 flex items-center justify-center gap-4 text-sm">
-                  <button type="button" disabled={!orders.data.meta.hasPrevPage} onClick={() => setPage((p) => p - 1)} className="nav-link disabled:opacity-30">
-                    {t.shop.prev}
-                  </button>
-                  <span className="text-muted tabular-nums">
-                    {orders.data.meta.page} / {orders.data.meta.totalPages}
-                  </span>
-                  <button type="button" disabled={!orders.data.meta.hasNextPage} onClick={() => setPage((p) => p + 1)} className="nav-link disabled:opacity-30">
-                    {t.shop.next}
-                  </button>
-                </div>
-              )}
-            </>
+              </tbody>
+            </table>
           )}
-        </Panel>
+        </TableCard>
 
         <div className="space-y-6">
           <Panel title={tc.contact}>
@@ -143,17 +152,17 @@ export function CustomerDetail({ identifier }: { identifier: string }) {
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <a href={`mailto:${c.email}`} className="rounded-full border border-ink/20 px-4 py-2 text-xs font-semibold hover:border-ink">
-                    {tc.email}
+                  <a href={`mailto:${c.email}`} className="ad-btn ad-btn-sm">
+                    <Mail className="size-3.5" aria-hidden /> {tc.email}
                   </a>
                   {phone && (
-                    <a href={`tel:${phone}`} className="rounded-full border border-ink/20 px-4 py-2 text-xs font-semibold hover:border-ink">
-                      {tc.call}
+                    <a href={`tel:${phone}`} className="ad-btn ad-btn-sm">
+                      <Phone className="size-3.5" aria-hidden /> {tc.call}
                     </a>
                   )}
                   {whatsapp && (
-                    <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="rounded-full border border-ink/20 px-4 py-2 text-xs font-semibold hover:border-ink">
-                      {tc.whatsapp}
+                    <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="ad-btn ad-btn-sm">
+                      <MessageCircle className="size-3.5" aria-hidden /> {tc.whatsapp}
                     </a>
                   )}
                 </div>
@@ -178,7 +187,7 @@ export function CustomerDetail({ identifier }: { identifier: string }) {
                     <li key={a.id}>
                       <p className="font-semibold">
                         {a.label}
-                        {a.isDefault && <span className="ms-2 rounded-full bg-ink/8 px-2 py-1 text-xs font-normal">{tc.default}</span>}
+                        {a.isDefault && <span className="ms-2 align-middle"><Pill tone="accent">{tc.default}</Pill></span>}
                       </p>
                       <p className="text-muted">
                         {[a.street, a.building && `#${a.building}`, a.floor, a.apartment].filter(Boolean).join(", ")}

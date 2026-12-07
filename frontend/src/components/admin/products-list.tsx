@@ -10,7 +10,8 @@ import { useAdminProducts } from "@/lib/admin/api";
 import type { AdminProduct, AdminProductQuery } from "@/lib/admin/types";
 import { errorMessage } from "@/lib/api/errors";
 import { useCategories } from "@/lib/api/hooks";
-import { PageTitle, Skeleton } from "./ui";
+import { ChevronLeft, MoreHorizontal, Plus, Search } from "lucide-react";
+import { EmptyRow, Meter, PageTitle, Pager, Pill, Skeleton, TableCard } from "./ui";
 
 type Show = "all" | "visible" | "hidden" | "deleted";
 const PAGE_SIZE = 20;
@@ -35,9 +36,9 @@ function readQuery(sp: URLSearchParams): { query: AdminProductQuery; show: Show 
 function Thumb({ p }: { p: AdminProduct }) {
   const img = p.images.find((i) => i.isPrimary) ?? p.images[0];
   return (
-    <div className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-canvas/70">
+    <div className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-ink/10 bg-canvas/70 dark:border-white/10">
       {img ? (
-        <Image src={img.url} alt="" fill sizes="48px" className="object-cover" />
+        <Image src={img.url} alt="" fill sizes="40px" className="object-cover" />
       ) : (
         <span lang="en" className="display text-xs text-soft">
           {p.name.slice(0, 2)}
@@ -47,36 +48,27 @@ function Thumb({ p }: { p: AdminProduct }) {
   );
 }
 
-function StockCell({ p }: { p: AdminProduct }) {
+function StockCell({ p, max }: { p: AdminProduct; max: number }) {
   const { lang, t } = useI18n();
   const s = p.stockStats;
+  const tone = s.isOutOfStock ? "danger" : s.isLowStock ? "warning" : "success";
+  const note = s.isOutOfStock ? t.admin.products.soldOut : s.isLowStock ? t.admin.products.lowStock : null;
   return (
-    <span className="tabular-nums">
-      {s.totalStock}
-      {s.isOutOfStock ? (
-        <span className="ms-2 text-xs font-semibold text-[#b02a26] dark:text-[#ff8f8a]">{t.admin.products.soldOut}</span>
-      ) : s.isLowStock ? (
-        <span className="ms-2 text-xs font-semibold text-[#a87900] dark:text-[#ffd45c]">{t.admin.products.lowStock}</span>
-      ) : null}
-      {p.variants.length > 0 && <span className="block text-xs text-muted">{plural(lang, t.admin.products.versions, p.variants.length)}</span>}
-    </span>
+    <div>
+      <Meter value={s.totalStock} max={max} tone={tone} label={note ? `${s.totalStock} · ${note}` : s.totalStock} />
+      {p.variants.length > 0 && <span className="mt-0.5 block text-[11px] text-muted">{plural(lang, t.admin.products.versions, p.variants.length)}</span>}
+    </div>
   );
 }
 
 function State({ p }: { p: AdminProduct }) {
   const { t } = useI18n();
   const tp = t.admin.products;
-  if (p.deletedAt) return <span className="rounded-full bg-ink/8 px-2 py-1 text-xs text-muted">{tp.deleted}</span>;
+  if (p.deletedAt) return <Pill tone="muted">{tp.deleted}</Pill>;
   return (
-    <span className="flex flex-wrap gap-2">
-      <span
-        className={`rounded-full px-2 py-1 text-xs font-semibold ${
-          p.isActive ? "bg-[#1f9d55]/14 text-[#16773f] dark:text-[#7ee2a8]" : "bg-ink/8 text-muted"
-        }`}
-      >
-        {p.isActive ? tp.visible : tp.hidden}
-      </span>
-      {p.isFeatured && <span className="rounded-full bg-blue/12 px-2 py-1 text-xs text-blue dark:text-[#a3b3ff]">{tp.featured}</span>}
+    <span className="flex flex-wrap gap-1.5">
+      <Pill tone={p.isActive ? "success" : "muted"}>{p.isActive ? tp.visible : tp.hidden}</Pill>
+      {p.isFeatured && <Pill tone="accent">{tp.featured}</Pill>}
     </span>
   );
 }
@@ -118,131 +110,153 @@ export function ProductsList() {
   const flatCategories = (categories.data ?? []).flatMap((c) => [c, ...c.children]);
   const priceText = (p: AdminProduct) => formatPrice(p.salePrice ?? p.basePrice, lang);
 
+  const maxStock = Math.max(1, ...items.map((p) => p.stockStats.totalStock));
+  const filtered = !!(query.search || query.category || show !== "all");
+
   return (
     <div>
       <PageTitle
         aside={
-          <Link href={href("/admin/products/new")} className="rounded-full bg-blue px-6 py-3 text-sm font-semibold text-haze hover:bg-blue-deep">
-            + {tp.add}
+          <Link href={href("/admin/products/new")} className="ad-btn-primary">
+            <Plus className="size-4" aria-hidden /> {tp.add}
           </Link>
         }
       >
         {tp.title}
       </PageTitle>
 
-      <div className="mb-6 flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded-full border border-ink/20 p-1" role="radiogroup" aria-label={tp.show}>
-          {(["all", "visible", "hidden", "deleted"] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={show === s}
-              onClick={() => set({ show: s === "all" ? undefined : s })}
-              className={`rounded-full px-4 py-2 text-sm transition-colors ${show === s ? "bg-ink text-canvas" : "hover:bg-ink/8"}`}
-            >
-              {tp[s]}
-            </button>
-          ))}
-        </div>
-        <label htmlFor={`${uid}-q`} className="sr-only">{tp.searchLabel}</label>
-        <input
-          id={`${uid}-q`}
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={tp.search}
-          className="min-w-[14rem] flex-1 rounded-full border border-ink/20 bg-transparent px-4 py-2 text-sm placeholder:text-ink/40 hover:border-ink/50 focus:border-ink focus:outline-none"
-        />
-        <select
-          aria-label={tp.col.category}
-          value={query.category ?? ""}
-          onChange={(e) => set({ category: e.target.value || undefined })}
-          className="rounded-full border border-ink/20 bg-transparent py-2 ps-4 pe-8 text-sm hover:border-ink/50 focus:border-ink focus:outline-none"
-        >
-          <option value="" className="bg-canvas">{tp.anyCategory}</option>
-          {flatCategories.map((c) => (
-            <option key={c.id} value={c.slug} className="bg-canvas">{localized(lang, c.name, c.nameAr)}</option>
-          ))}
-        </select>
-        {data && <span className="eyebrow ms-auto text-muted">{plural(lang, tp.count, show === "deleted" ? items.length : data.meta.total)}</span>}
-      </div>
+      {products.isError && <p className="mb-4 text-sm text-[#d1342f]">{errorMessage(products.error, t)}</p>}
 
-      {products.isError && <p className="mb-6 text-sm text-[#d1342f]">{errorMessage(products.error, t)}</p>}
-
-      <div className={`transition-opacity ${pending || products.isFetching ? "opacity-60" : ""}`}>
-        {!data ? (
-          <div className="space-y-2">
-            {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-16" />)}
+      <TableCard
+        title={tp[show]}
+        count={data ? (show === "deleted" ? items.length : data.meta.total) : undefined}
+        actions={
+          <div className="ad-tabs" role="radiogroup" aria-label={tp.show}>
+            {(["all", "visible", "hidden", "deleted"] as const).map((s) => (
+              <button key={s} type="button" role="radio" aria-checked={show === s} onClick={() => set({ show: s === "all" ? undefined : s })} className="ad-tab">
+                {tp[s]}
+              </button>
+            ))}
           </div>
-        ) : items.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-ink/15 bg-panel px-6 py-16 text-center text-muted">{query.search || query.category || show !== "all" ? tp.empty : tp.none}</p>
-        ) : (
+        }
+        toolbar={
           <>
-            <div className="hidden overflow-hidden rounded-xl border border-ink/10 bg-panel md:block dark:border-white/8">
-              <table className="w-full text-sm">
+            <div className="relative min-w-[14rem] flex-1">
+              <label htmlFor={`${uid}-q`} className="sr-only">
+                {tp.searchLabel}
+              </label>
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+              <input id={`${uid}-q`} type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tp.search} className="ad-input ps-9" />
+            </div>
+            <select aria-label={tp.col.category} value={query.category ?? ""} onChange={(e) => set({ category: e.target.value || undefined })} className="ad-select">
+              <option value="">{tp.anyCategory}</option>
+              {flatCategories.map((c) => (
+                <option key={c.id} value={c.slug}>
+                  {localized(lang, c.name, c.nameAr)}
+                </option>
+              ))}
+            </select>
+            {data && <span className="ms-auto text-xs text-muted">{plural(lang, tp.count, show === "deleted" ? items.length : data.meta.total)}</span>}
+          </>
+        }
+        footer={
+          data && data.meta.totalPages > 1 ? (
+            <Pager page={data.meta.page} pages={data.meta.totalPages} onPage={(n) => set({ page: String(n) })} prev={t.shop.prev} next={t.shop.next} label={t.shop.pagination} />
+          ) : undefined
+        }
+      >
+        <div className={`transition-opacity ${pending || products.isFetching ? "opacity-60" : ""}`}>
+          {!data ? (
+            <div className="space-y-2 p-5">
+              {Array.from({ length: 6 }, (_, i) => (
+                <Skeleton key={i} className="h-12" />
+              ))}
+            </div>
+          ) : items.length === 0 ? (
+            <EmptyRow>{filtered ? tp.empty : tp.none}</EmptyRow>
+          ) : (
+            <>
+              <table className="ad-table hidden md:table">
                 <thead>
-                  <tr className="border-b border-ink/10 text-xs text-muted bg-ink/[0.03]">
+                  <tr>
                     {[tp.col.product, tp.col.category, tp.col.price, tp.col.stock, tp.col.state].map((h, i) => (
-                      <th key={h} scope="col" className={`px-5 py-3 font-medium ${i === 2 || i === 3 ? "text-end" : "text-start"}`}>{h}</th>
+                      <th key={h} scope="col" className={i === 2 ? "text-end" : undefined}>
+                        {h}
+                      </th>
                     ))}
+                    <th scope="col">
+                      <span className="sr-only">{tp.edit}</span>
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-ink/8">
+                <tbody>
                   {items.map((p) => (
-                    <tr key={p.id} className="cursor-pointer transition-colors hover:bg-ink/[0.04]" onClick={() => router.push(href(`/admin/products/${p.id}`))}>
-                      <td className="px-5 py-3">
+                    <tr key={p.id} className="group cursor-pointer" onClick={() => router.push(href(`/admin/products/${p.id}`))}>
+                      <td>
                         <div className="flex items-center gap-3">
                           <Thumb p={p} />
                           <div className="min-w-0">
-                            <Link href={href(`/admin/products/${p.id}`)} className="block truncate font-semibold hover:underline" onClick={(e) => e.stopPropagation()}>
+                            <Link
+                              href={href(`/admin/products/${p.id}`)}
+                              className="block truncate font-medium transition-colors group-hover:text-blue dark:group-hover:text-pale"
+                              onClick={(e) => e.stopPropagation()}
+                            >
                               {localized(lang, p.name, p.nameAr)}
                             </Link>
-                            <span dir="ltr" className="text-xs text-muted">{p.sku ?? "—"}</span>
+                            <span dir="ltr" className="font-mono text-[11px] text-muted">
+                              {p.sku ?? "—"}
+                            </span>
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-3 text-muted">{localized(lang, p.category.name, p.category.nameAr)}</td>
-                      <td className="px-5 py-3 text-end whitespace-nowrap tabular-nums">
-                        {priceText(p)}
+                      <td className="text-muted">{localized(lang, p.category.name, p.category.nameAr)}</td>
+                      <td className="text-end whitespace-nowrap tabular-nums">
+                        <span className="font-semibold">{priceText(p)}</span>
                         {p.salePrice !== null && <span className="block text-xs text-muted line-through">{formatPrice(p.basePrice, lang)}</span>}
                       </td>
-                      <td className="px-5 py-3 text-end"><StockCell p={p} /></td>
-                      <td className="px-5 py-3"><State p={p} /></td>
+                      <td>
+                        <StockCell p={p} max={maxStock} />
+                      </td>
+                      <td>
+                        <State p={p} />
+                      </td>
+                      <td className="text-end">
+                        <Link
+                          href={href(`/admin/products/${p.id}`)}
+                          onClick={(e) => e.stopPropagation()}
+                          aria-label={`${tp.edit}: ${localized(lang, p.name, p.nameAr)}`}
+                          className="ad-btn-ghost size-7 px-0"
+                        >
+                          <MoreHorizontal className="size-4" aria-hidden />
+                        </Link>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
-            <ul className="space-y-3 md:hidden">
-              {items.map((p) => (
-                <li key={p.id}>
-                  <Link href={href(`/admin/products/${p.id}`)} className="flex items-center gap-3 rounded-xl border border-ink/10 bg-panel p-3 dark:border-white/8">
-                    <Thumb p={p} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{localized(lang, p.name, p.nameAr)}</p>
-                      <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs text-muted">
-                        <span className="tabular-nums">{priceText(p)}</span>
-                        <StockCell p={p} />
+              <ul className="divide-y divide-ink/8 md:hidden dark:divide-white/6">
+                {items.map((p) => (
+                  <li key={p.id}>
+                    <Link href={href(`/admin/products/${p.id}`)} className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-ink/[0.035]">
+                      <Thumb p={p} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">{localized(lang, p.name, p.nameAr)}</p>
+                        <p className="mt-0.5 text-xs text-muted tabular-nums">
+                          {priceText(p)} · {p.stockStats.totalStock}
+                        </p>
+                        <div className="mt-1.5">
+                          <State p={p} />
+                        </div>
                       </div>
-                      <div className="mt-2">
-                        <State p={p} />
-                      </div>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {data.meta.totalPages > 1 && (
-              <nav aria-label={t.shop.pagination} className="mt-8 flex items-center justify-between">
-                <button type="button" disabled={!data.meta.hasPrevPage} onClick={() => set({ page: String(data.meta.page - 1) })} className="rounded-full border border-ink/25 px-5 py-2 text-sm disabled:opacity-30">{t.shop.prev}</button>
-                <span className="text-sm text-muted tabular-nums">{data.meta.page} / {data.meta.totalPages}</span>
-                <button type="button" disabled={!data.meta.hasNextPage} onClick={() => set({ page: String(data.meta.page + 1) })} className="rounded-full border border-ink/25 px-5 py-2 text-sm disabled:opacity-30">{t.shop.next}</button>
-              </nav>
-            )}
-          </>
-        )}
-      </div>
+                      <ChevronLeft className="size-4 text-muted ltr:rotate-180" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </TableCard>
     </div>
   );
 }

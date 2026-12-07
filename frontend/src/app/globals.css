@@ -419,3 +419,76 @@ html.lenis body {
     opacity: 1;
   }
 }
+
+/*
+ * Dashboard controls: one shape for every section (8px corners, 36px tall,
+ * hairline borders on the panel surface), like the overview cards.
+ */
+@layer components {
+  .ad-btn {
+    @apply inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-ink/12 bg-panel px-3.5 text-sm font-medium whitespace-nowrap text-ink transition-colors hover:border-ink/30 hover:bg-ink/5 disabled:pointer-events-none disabled:opacity-40 dark:border-white/10;
+  }
+  .ad-btn-primary {
+    @apply inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-blue px-4 text-sm font-semibold whitespace-nowrap text-haze shadow-sm transition-colors hover:bg-blue-deep disabled:pointer-events-none disabled:opacity-40;
+  }
+  .ad-btn-danger {
+    @apply inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#d1342f]/30 px-3.5 text-sm font-medium whitespace-nowrap text-[#b02a26] transition-colors hover:bg-[#d1342f]/8 disabled:pointer-events-none disabled:opacity-40 dark:text-[#ff8f8a];
+  }
+  .ad-btn-ghost {
+    @apply inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-sm whitespace-nowrap text-muted transition-colors hover:bg-ink/8 hover:text-ink disabled:pointer-events-none disabled:opacity-40;
+  }
+  .ad-btn-sm {
+    @apply h-8 px-3 text-xs;
+  }
+  .ad-input {
+    @apply h-9 w-full rounded-lg border border-ink/12 bg-panel px-3 text-sm text-ink transition-colors placeholder:text-muted hover:border-ink/25 focus:border-ink/50 focus:ring-2 focus:ring-blue/15 focus:outline-none aria-[invalid=true]:border-[#d1342f] dark:border-white/10;
+  }
+  textarea.ad-input {
+    @apply h-auto py-2;
+  }
+  .ad-select {
+    @apply h-9 rounded-lg border border-ink/12 bg-panel ps-3 pe-8 text-sm text-ink transition-colors hover:border-ink/25 focus:border-ink/50 focus:ring-2 focus:ring-blue/15 focus:outline-none dark:border-white/10;
+  }
+  .ad-select option {
+    background: var(--color-canvas);
+  }
+  /* Segmented tabs (status filters, views): a tray with the chosen one raised. */
+  .ad-tabs {
+    @apply inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-ink/12 bg-panel p-1 [scrollbar-width:none] dark:border-white/10;
+  }
+  .ad-tab {
+    @apply inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm whitespace-nowrap text-ink/70 transition-colors hover:bg-ink/6 hover:text-ink;
+  }
+  .ad-tab[aria-selected="true"],
+  .ad-tab[aria-checked="true"],
+  .ad-tab[aria-pressed="true"] {
+    @apply bg-blue font-semibold text-haze hover:bg-blue hover:text-haze;
+  }
+  .ad-count {
+    @apply rounded-full bg-ink/8 px-1.5 text-[11px] font-medium tabular-nums;
+  }
+  .ad-tab[aria-selected="true"] .ad-count,
+  .ad-tab[aria-checked="true"] .ad-count,
+  .ad-tab[aria-pressed="true"] .ad-count {
+    @apply bg-haze/20;
+  }
+  /* Tables inside a card: muted header row, hairline rows, a hover tint. */
+  .ad-table {
+    @apply w-full text-sm;
+  }
+  .ad-table thead tr {
+    @apply border-b border-ink/10 text-xs text-muted dark:border-white/8;
+  }
+  .ad-table th {
+    @apply px-4 py-3 text-start font-normal whitespace-nowrap first:ps-5 last:pe-5;
+  }
+  .ad-table td {
+    @apply px-4 py-3 align-middle first:ps-5 last:pe-5;
+  }
+  .ad-table tbody tr {
+    @apply border-b border-ink/8 transition-colors last:border-0 hover:bg-ink/[0.035] dark:border-white/6;
+  }
+  .ad-label {
+    @apply mb-1.5 block text-xs font-medium text-muted;
+  }
+}

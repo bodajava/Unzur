@@ -21,11 +21,10 @@ const piasters = (egp: string) => {
 import { Panel, Skeleton } from "./ui";
 
 const field =
-  "mt-2 w-full rounded-xl border border-ink/20 bg-transparent px-4 py-2.5 text-sm focus:border-ink focus:outline-none aria-[invalid=true]:border-[#d1342f]";
+  "ad-input mt-1.5";
 const small =
-  "rounded-full border border-ink/20 px-4 py-2 text-xs font-semibold hover:border-ink";
-const primary =
-  "rounded-full bg-blue px-6 py-2.5 text-sm font-semibold text-haze hover:bg-blue-deep disabled:opacity-60";
+  "ad-btn ad-btn-sm";
+const primary = "ad-btn-primary px-5";
 
 const DEFAULT_MARQUEE: MarqueeSetting = {
   enabled: true,
@@ -67,7 +66,7 @@ function MarqueeFields({
       items: value.items.map((it, j) => (j === i ? { ...it, ...patch } : it)),
     });
   return (
-    <fieldset className="rounded-xl border border-ink/10 dark:border-white/8 p-4">
+    <fieldset className="rounded-xl border border-ink/10 bg-canvas/40 p-4">
       <legend className="px-1 text-sm font-semibold">{title}</legend>
       <label className="flex items-center gap-2 text-sm">
         <input
@@ -300,11 +299,11 @@ function WheelForm({ initial }: { initial: WheelConfig }) {
             const value: WheelConfig = { ...initial, ...w, enabled, minOrder: piasters(minOrder) };
             save.mutate([{ key: "spin_wheel", value, isPublic: false }], { onSuccess: () => setW((cur) => ({ ...cur, enabled })) });
           }}
-          className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-60 ${
-            w.enabled ? "bg-[#1f9d55] text-white hover:bg-[#16773f]" : "bg-ink/10 text-ink hover:bg-ink/20"
+          className={`ad-btn ad-btn-sm font-semibold ${
+            w.enabled ? "border-[#1f9d55]/40 bg-[#1f9d55]/10 text-[#16773f] hover:bg-[#1f9d55]/15 dark:text-[#7ee2a8]" : ""
           }`}
         >
-          <span aria-hidden className={`size-2.5 rounded-full ${w.enabled ? "bg-white" : "bg-ink/40"}`} />
+          <span aria-hidden className={`size-2 rounded-full ${w.enabled ? "bg-[#1f9d55]" : "bg-ink/40"}`} />
           {w.enabled ? tp.wheelOn : tp.wheelOff}
         </button>
       }
@@ -343,7 +342,7 @@ function WheelForm({ initial }: { initial: WheelConfig }) {
             />
             {tp.on}
           </label>
-          <label className="text-sm font-semibold">
+          <label className="text-xs font-medium text-muted">
             {tp.starts}
             <input
               type="datetime-local"
@@ -357,7 +356,7 @@ function WheelForm({ initial }: { initial: WheelConfig }) {
               {tp.noLimit}
             </span>
           </label>
-          <label className="text-sm font-semibold">
+          <label className="text-xs font-medium text-muted">
             {tp.ends}
             <input
               type="datetime-local"
@@ -368,7 +367,7 @@ function WheelForm({ initial }: { initial: WheelConfig }) {
               className={field}
             />
           </label>
-          <label className="text-sm font-semibold">
+          <label className="text-xs font-medium text-muted">
             {tp.delay}
             <input
               type="number"
@@ -387,7 +386,7 @@ function WheelForm({ initial }: { initial: WheelConfig }) {
               className={`${field} rtl:text-right`}
             />
           </label>
-          <label className="text-sm font-semibold">
+          <label className="text-xs font-medium text-muted">
             {tp.couponDays}
             <input
               type="number"
@@ -406,7 +405,7 @@ function WheelForm({ initial }: { initial: WheelConfig }) {
               className={`${field} rtl:text-right`}
             />
           </label>
-          <label className="text-sm font-semibold">
+          <label className="text-xs font-medium text-muted">
             {tp.minOrder}
             <input
               inputMode="decimal"
@@ -424,7 +423,7 @@ function WheelForm({ initial }: { initial: WheelConfig }) {
             {w.segments.map((s, i) => (
               <li
                 key={i}
-                className="grid gap-2 rounded-xl border border-ink/10 dark:border-white/8 p-3 sm:grid-cols-[1fr_1fr_8rem_6rem_6rem_auto] sm:items-end"
+                className="grid gap-2 rounded-xl border border-ink/10 bg-canvas/40 p-3 sm:grid-cols-[1fr_1fr_8rem_6rem_6rem_auto] sm:items-end"
               >
                 <label className="text-xs text-muted">
                   {tp.label}

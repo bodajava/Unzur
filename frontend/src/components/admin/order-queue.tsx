@@ -74,7 +74,7 @@ export function OrderQueue() {
                   <h3 id={`queue-${status}`} className="text-sm font-semibold">
                     {tt.stage[status]}
                   </h3>
-                  <span className={`rounded-full px-2 py-1 text-xs font-semibold tabular-nums ${count ? "bg-blue text-haze" : "bg-ink/8 text-muted"}`}>
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${count ? "bg-blue text-haze dark:bg-pale dark:text-night" : "bg-ink/8 text-muted"}`}>
                     {query.data ? count : "…"}
                   </span>
                 </div>
@@ -83,7 +83,7 @@ export function OrderQueue() {
                 ) : count === 0 ? (
                   <p className="py-4 text-center text-xs text-muted">—</p>
                 ) : (
-                  <ul className="divide-y divide-ink/8">
+                  <ul className="divide-y divide-ink/8 dark:divide-white/6">
                     {query.data.items.map((o) => {
                       const busy = move.isPending && move.variables?.id === o.id;
                       return (
@@ -104,7 +104,7 @@ export function OrderQueue() {
                             disabled={move.isPending}
                             onClick={() => advance(o, next)}
                             aria-label={fmt(tt.advanceFor, { action: tt.advance[status], number: o.orderNumber })}
-                            className="shrink-0 rounded-full border border-ink/20 px-3 py-1.5 text-xs font-semibold transition-colors hover:border-blue hover:bg-blue hover:text-haze disabled:opacity-50"
+                            className="ad-btn ad-btn-sm hover:border-blue hover:bg-blue hover:text-haze"
                           >
                             {busy ? t.admin.order.updating : tt.advance[status]}
                           </button>
