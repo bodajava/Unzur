@@ -277,7 +277,7 @@ export function ProductForm({
           </Link>
         )}
       </div>
-      {readOnly && <p className="mb-6 rounded-2xl bg-ink/8 px-5 py-4 text-sm">{tp.deletedNote}</p>}
+      {readOnly && <p className="mb-6 rounded-xl bg-ink/8 px-5 py-4 text-sm">{tp.deletedNote}</p>}
 
       <form onSubmit={submit} noValidate>
         <fieldset disabled={readOnly} className="grid gap-6 xl:grid-cols-[1fr_22rem]">

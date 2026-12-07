@@ -6,7 +6,7 @@ import { EyeMark } from "@/components/brand/logo";
 import { useI18n } from "@/i18n/client";
 import { useLogout, useSession } from "@/lib/api/hooks";
 import { STAFF_ROLES } from "@/lib/admin/types";
-import { AdminHeader } from "./admin-header";
+import { AdminRail, AdminTopbar } from "./admin-header";
 import { PushToast } from "./push-toast";
 
 const noop = () => () => {};
@@ -61,10 +61,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
   return (
     <>
-      <AdminHeader user={user} onSignOut={signOut} />
-      <main id="main" className="min-h-svh px-4 pt-28 pb-20 sm:px-8 sm:pt-32 lg:px-12">
-        <div className="mx-auto max-w-[90rem]">{children}</div>
-      </main>
+      <AdminRail user={user} />
+      <div className="admin-app min-h-svh md:ps-[4.5rem]">
+        <AdminTopbar user={user} onSignOut={signOut} />
+        <main id="main" className="px-4 pt-6 pb-20 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-[90rem]">{children}</div>
+        </main>
+      </div>
       <PushToast />
     </>
   );

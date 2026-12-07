@@ -27,9 +27,9 @@ export function BarList({ rows, caption }: { rows: BarRow[]; caption: string }) 
               <span className="min-w-0 truncate">{r.label}</span>
               <span className="shrink-0 font-semibold tabular-nums">{r.valueText}</span>
             </div>
-            <div className="mt-2 h-2 rounded-full bg-ink/8">
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10">
               <div
-                className="h-full rounded-full bg-blue transition-[width] duration-700 ease-float"
+                className="h-full rounded-full bg-blue transition dark:bg-pale-[width] duration-700 ease-float"
                 style={{ width: `${Math.max(r.value > 0 ? 1.5 : 0, (r.value / max) * 100)}%` }}
               />
             </div>

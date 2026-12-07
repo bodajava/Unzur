@@ -67,7 +67,7 @@ function MarqueeFields({
       items: value.items.map((it, j) => (j === i ? { ...it, ...patch } : it)),
     });
   return (
-    <fieldset className="rounded-2xl border border-ink/12 p-4">
+    <fieldset className="rounded-xl border border-ink/10 dark:border-white/8 p-4">
       <legend className="px-1 text-sm font-semibold">{title}</legend>
       <label className="flex items-center gap-2 text-sm">
         <input
@@ -424,7 +424,7 @@ function WheelForm({ initial }: { initial: WheelConfig }) {
             {w.segments.map((s, i) => (
               <li
                 key={i}
-                className="grid gap-2 rounded-2xl border border-ink/12 p-3 sm:grid-cols-[1fr_1fr_8rem_6rem_6rem_auto] sm:items-end"
+                className="grid gap-2 rounded-xl border border-ink/10 dark:border-white/8 p-3 sm:grid-cols-[1fr_1fr_8rem_6rem_6rem_auto] sm:items-end"
               >
                 <label className="text-xs text-muted">
                   {tp.label}

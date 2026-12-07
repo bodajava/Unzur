@@ -48,7 +48,7 @@ export function OrderQueue() {
   return (
     <Panel
       title={tt.queue}
-      className="mb-6"
+      className="mb-4 sm:mb-5"
       action={
         unpaid > 0 ? (
           <Link href={`${href("/admin/orders")}?status=PENDING_PAYMENT`} className="text-xs text-muted underline-offset-4 hover:underline" title={tt.waitingNote}>
@@ -69,7 +69,7 @@ export function OrderQueue() {
           {stages.map(({ status, next, query }) => {
             const count = query.data?.meta.total ?? 0;
             return (
-              <section key={status} aria-labelledby={`queue-${status}`} className="rounded-xl border border-ink/10 p-4">
+              <section key={status} aria-labelledby={`queue-${status}`} className="rounded-lg border border-ink/10 bg-canvas/40 p-4 dark:border-white/8">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <h3 id={`queue-${status}`} className="text-sm font-semibold">
                     {tt.stage[status]}

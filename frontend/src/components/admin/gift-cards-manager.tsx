@@ -25,7 +25,7 @@ function IssueForm({ onDone }: { onDone: () => void }) {
   return (
     <form
       noValidate
-      className="rounded-2xl border border-ink/15 p-4"
+      className="rounded-xl border border-ink/10 dark:border-white/8 p-4"
       onSubmit={(e) => {
         e.preventDefault();
         const ok = MONEY.test(amount) && toPiasters(amount) >= 5000 && toPiasters(amount) <= 1_000_000;

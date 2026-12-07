@@ -394,3 +394,28 @@ html.lenis body {
     transform-origin: left;
   }
 }
+
+/* Dashboard rail: the section name slides out beside the icon on hover/focus. */
+@layer components {
+  .rail-tip {
+    position: absolute;
+    inset-inline-start: calc(100% + 14px);
+    top: 50%;
+    translate: 0 -50%;
+    white-space: nowrap;
+    border-radius: 0.5rem;
+    background: var(--color-graphite);
+    color: var(--color-haze);
+    padding: 0.3rem 0.6rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+    z-index: 50;
+  }
+  .rail-item:hover .rail-tip,
+  .rail-item:focus-visible .rail-tip {
+    opacity: 1;
+  }
+}

@@ -78,7 +78,7 @@ function Editor({
 
   const current = item ? imageOf(item) : null;
   return (
-    <form onSubmit={submit} className="rounded-2xl border border-ink/15 p-4" noValidate>
+    <form onSubmit={submit} className="rounded-xl border border-ink/10 dark:border-white/8 p-4" noValidate>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-semibold">
           {tc.name}

@@ -310,7 +310,7 @@ function OrderProgress({ status, history }: { status: OrderStatus; history: { to
   if (status === "CANCELLED" || status === "REFUNDED") {
     const at = when(status);
     return (
-      <p className="mb-8 rounded-2xl bg-[#d1342f]/8 px-5 py-4 text-sm font-semibold text-[#b02a26] dark:text-[#ff8f8a]">
+      <p className="mb-8 rounded-xl bg-[#d1342f]/8 px-5 py-4 text-sm font-semibold text-[#b02a26] dark:text-[#ff8f8a]">
         {t.orderStatus[status]}
         {at && <span className="ms-2 font-normal opacity-80">· {formatDateTime(at, lang)}</span>}
       </p>

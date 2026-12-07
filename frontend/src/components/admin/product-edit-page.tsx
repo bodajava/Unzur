@@ -18,7 +18,7 @@ export function ProductEditPage({ params }: { params: Promise<{ id: string }> })
   if (!data) return <Skeleton className="h-[40rem]" />;
   return (
     <>
-      {created && <p className="mb-6 rounded-2xl bg-[#1f9d55]/12 px-5 py-4 text-sm text-[#16773f] dark:text-[#7ee2a8]">{t.admin.product.created}</p>}
+      {created && <p className="mb-6 rounded-xl bg-[#1f9d55]/12 px-5 py-4 text-sm text-[#16773f] dark:text-[#7ee2a8]">{t.admin.product.created}</p>}
       {/* Remount the form when the product changes on the server (after a save). */}
       <ProductForm key={data.updatedAt} product={data} notice={notice} onSaved={setNotice} />
     </>

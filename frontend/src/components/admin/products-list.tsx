@@ -176,15 +176,15 @@ export function ProductsList() {
             {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-16" />)}
           </div>
         ) : items.length === 0 ? (
-          <p className="rounded-2xl bg-panel px-6 py-16 text-center text-muted">{query.search || query.category || show !== "all" ? tp.empty : tp.none}</p>
+          <p className="rounded-xl border border-dashed border-ink/15 bg-panel px-6 py-16 text-center text-muted">{query.search || query.category || show !== "all" ? tp.empty : tp.none}</p>
         ) : (
           <>
-            <div className="hidden overflow-hidden rounded-2xl bg-panel md:block dark:ring-1 dark:ring-white/8">
+            <div className="hidden overflow-hidden rounded-xl border border-ink/10 bg-panel md:block dark:border-white/8">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-ink/10 text-xs text-muted">
+                  <tr className="border-b border-ink/10 text-xs text-muted bg-ink/[0.03]">
                     {[tp.col.product, tp.col.category, tp.col.price, tp.col.stock, tp.col.state].map((h, i) => (
-                      <th key={h} scope="col" className={`px-5 py-3 font-semibold ${i === 2 || i === 3 ? "text-end" : "text-start"}`}>{h}</th>
+                      <th key={h} scope="col" className={`px-5 py-3 font-medium ${i === 2 || i === 3 ? "text-end" : "text-start"}`}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -217,7 +217,7 @@ export function ProductsList() {
             <ul className="space-y-3 md:hidden">
               {items.map((p) => (
                 <li key={p.id}>
-                  <Link href={href(`/admin/products/${p.id}`)} className="flex items-center gap-3 rounded-2xl bg-panel p-3 dark:ring-1 dark:ring-white/8">
+                  <Link href={href(`/admin/products/${p.id}`)} className="flex items-center gap-3 rounded-xl border border-ink/10 bg-panel p-3 dark:border-white/8">
                     <Thumb p={p} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{localized(lang, p.name, p.nameAr)}</p>

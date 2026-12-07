@@ -46,15 +46,15 @@ export function CustomersList() {
         {!data ? (
           <div className="space-y-2">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-14" />)}</div>
         ) : data.items.length === 0 ? (
-          <p className="rounded-2xl bg-panel px-6 py-16 text-center text-muted">{query ? tc.empty : tc.none}</p>
+          <p className="rounded-xl border border-dashed border-ink/15 bg-panel px-6 py-16 text-center text-muted">{query ? tc.empty : tc.none}</p>
         ) : (
           <>
-            <div className="hidden overflow-hidden rounded-2xl bg-panel md:block dark:ring-1 dark:ring-white/8">
+            <div className="hidden overflow-hidden rounded-xl border border-ink/10 bg-panel md:block dark:border-white/8">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-ink/10 text-xs text-muted">
+                  <tr className="border-b border-ink/10 text-xs text-muted bg-ink/[0.03]">
                     {[tc.col.customer, tc.col.orders, tc.col.spent, tc.col.last, tc.col.points, ""].map((h, i) => (
-                      <th key={i} scope="col" className={`px-5 py-3 font-semibold ${i > 0 && i < 3 ? "text-end" : "text-start"}`}>{h}</th>
+                      <th key={i} scope="col" className={`px-5 py-3 font-medium ${i > 0 && i < 3 ? "text-end" : "text-start"}`}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -91,7 +91,7 @@ export function CustomersList() {
             <ul className="space-y-3 md:hidden">
               {data.items.map((c) => (
                 <li key={c.identifier}>
-                  <Link href={pageOf(c.identifier)} className="block rounded-2xl bg-panel p-4 dark:ring-1 dark:ring-white/8">
+                  <Link href={pageOf(c.identifier)} className="block rounded-xl border border-ink/10 bg-panel p-4 dark:border-white/8">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-semibold">{c.name}</p>

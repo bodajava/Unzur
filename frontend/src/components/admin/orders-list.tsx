@@ -179,16 +179,16 @@ export function OrdersList() {
             ))}
           </div>
         ) : data.items.length === 0 ? (
-          <p className="rounded-2xl bg-panel px-6 py-16 text-center text-muted">{filtered ? to.empty : to.none}</p>
+          <p className="rounded-xl border border-dashed border-ink/15 bg-panel px-6 py-16 text-center text-muted">{filtered ? to.empty : to.none}</p>
         ) : (
           <>
             {/* Wide screens: a table */}
-            <div className="hidden overflow-hidden rounded-2xl bg-panel lg:block dark:ring-1 dark:ring-white/8">
+            <div className="hidden overflow-hidden rounded-xl border border-ink/10 bg-panel lg:block dark:border-white/8">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-ink/10 text-start text-xs text-muted">
+                  <tr className="border-b border-ink/10 text-start text-xs text-muted bg-ink/[0.03]">
                     {[to.col.order, to.col.date, to.col.customer, to.col.items, to.col.total, to.col.payment, to.col.status].map((h, i) => (
-                      <th key={h} scope="col" className={`px-5 py-3 font-semibold ${i === 3 || i === 4 ? "text-end" : "text-start"}`}>
+                      <th key={h} scope="col" className={`px-5 py-3 font-medium ${i === 3 || i === 4 ? "text-end" : "text-start"}`}>
                         {h}
                       </th>
                     ))}
@@ -234,7 +234,7 @@ export function OrdersList() {
             <ul className="space-y-3 lg:hidden">
               {data.items.map((o) => (
                 <li key={o.id}>
-                  <Link href={href(`/admin/orders/${o.id}`)} className="block rounded-2xl bg-panel p-4 dark:ring-1 dark:ring-white/8">
+                  <Link href={href(`/admin/orders/${o.id}`)} className="block rounded-xl border border-ink/10 bg-panel p-4 dark:border-white/8">
                     <div className="flex items-start justify-between gap-3">
                       <span dir="ltr" className="font-semibold">
                         {o.orderNumber}

@@ -103,7 +103,7 @@ function CouponEditor({ coupon, onDone }: { coupon?: Coupon; onDone: () => void 
   const serverErrors = save.error instanceof ApiError && Array.isArray(save.error.errors) ? (save.error.errors as string[]) : [];
   const inv = (k: string) => bad.includes(k) || undefined;
   return (
-    <form onSubmit={submit} noValidate className="rounded-2xl border border-ink/15 p-4">
+    <form onSubmit={submit} noValidate className="rounded-xl border border-ink/10 dark:border-white/8 p-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="text-sm font-semibold sm:col-span-2">
           {tm.code}
@@ -177,7 +177,7 @@ function SendForm({ coupon, onDone }: { coupon: Coupon; onDone: () => void }) {
   const send = useMarketingChange("coupons", marketingApi.sendCoupon);
   return (
     <form
-      className="mt-3 rounded-2xl border border-ink/15 p-4"
+      className="mt-3 rounded-xl border border-ink/10 dark:border-white/8 p-4"
       onSubmit={(e) => {
         e.preventDefault();
         const list = emails.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);

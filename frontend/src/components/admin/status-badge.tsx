@@ -25,7 +25,8 @@ const PAYMENT_TONE: Record<PaymentStatus, string> = {
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   const { t } = useI18n();
   return (
-    <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold whitespace-nowrap ${ORDER_TONE[status]}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full border border-current/20 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${ORDER_TONE[status]}`}>
+      <span aria-hidden className="size-1.5 rounded-full bg-current" />
       {t.orderStatus[status]}
     </span>
   );

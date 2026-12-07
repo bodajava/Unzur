@@ -67,7 +67,7 @@ export function CustomerDetail({ identifier }: { identifier: string }) {
               [tc.aov, formatPrice(c.ordersCount ? Math.round(c.totalSpent / c.ordersCount) : 0, lang)],
               [tc.last, c.lastOrderAt ? formatDate(c.lastOrderAt, lang) : "—"],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-2xl bg-panel p-5 dark:ring-1 dark:ring-white/8">
+              <div key={label} className="rounded-xl border border-ink/10 bg-panel p-5 dark:border-white/8">
                 <p className="eyebrow text-muted">{label}</p>
                 <p className="mt-3 text-[clamp(1.3rem,2.2vw,1.8rem)] font-semibold tabular-nums">{value}</p>
               </div>
