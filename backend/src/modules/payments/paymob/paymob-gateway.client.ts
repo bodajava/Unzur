@@ -10,6 +10,24 @@ import { PaymentMethod } from '../../../common/enums/index.js';
 const PAYMOB_BASE_URL = 'https://accept.paymob.com';
 const TIMEOUT_MS = 15_000;
 
+/** Pasted keys often carry quotes, spaces or a "Token " prefix; strip them. */
+export function cleanKey(value: string | undefined): string {
+  return (value ?? '')
+    .trim()
+    .replace(/^(['"])(.*)\1$/, '$2')
+    .replace(/^(token|bearer)\s+/i, '')
+    .trim();
+}
+
+/** Names the kind of key a value looks like, without revealing it. */
+function keyKind(value: string): string {
+  if (value.startsWith('egy_sk_live_')) return 'live secret key';
+  if (value.startsWith('egy_sk_test_')) return 'TEST secret key';
+  if (value.startsWith('egy_pk_')) return 'public key';
+  if (value.startsWith('ZXlK')) return 'legacy API key';
+  return `unknown value (${value.length} chars)`;
+}
+
 export interface PaymobBillingData {
   first_name: string;
   last_name: string;
@@ -53,8 +71,14 @@ export class PaymobGatewayClient {
   private readonly integrations: Partial<Record<PaymentMethod, number>>;
 
   constructor(config: ConfigService) {
-    this.secretKey = config.get<string>('PAYMOB_SECRET_KEY') ?? '';
-    this.publicKey = config.get<string>('PAYMOB_PUBLIC_KEY') ?? '';
+    this.secretKey = cleanKey(config.get<string>('PAYMOB_SECRET_KEY'));
+    this.publicKey = cleanKey(config.get<string>('PAYMOB_PUBLIC_KEY'));
+    if (this.secretKey && !this.secretKey.startsWith('egy_sk_')) {
+      this.logger.warn(`PAYMOB_SECRET_KEY should start with egy_sk_live_ but looks like a ${keyKind(this.secretKey)}`);
+    }
+    if (this.publicKey && !this.publicKey.startsWith('egy_pk_')) {
+      this.logger.warn(`PAYMOB_PUBLIC_KEY should start with egy_pk_live_ but looks like a ${keyKind(this.publicKey)}`);
+    }
     const card = Number(config.get<string>('PAYMOB_CARD_INTEGRATION_ID'));
     const wallet = Number(config.get<string>('PAYMOB_WALLET_INTEGRATION_ID'));
     this.integrations = {
@@ -129,6 +153,9 @@ export class PaymobGatewayClient {
     if (!res.ok) {
       // Body may describe the problem; never contains our secret.
       this.logger.error(`Paymob ${path} -> ${res.status}: ${text.slice(0, 500)}`);
+      if (res.status === 401) {
+        this.logger.error(`Paymob refused PAYMOB_SECRET_KEY (it looks like a ${keyKind(this.secretKey)}). Paste the Secret key from Paymob > Settings > Account info.`);
+      }
       throw new BadGatewayException('Payment provider rejected the request');
     }
     try {

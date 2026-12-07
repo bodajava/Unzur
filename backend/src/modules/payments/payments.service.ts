@@ -31,7 +31,7 @@ import type { PaymentEntity } from '../../models/schemas/payment.schema.js';
 import { canAccessOrder } from '../orders/order-access.js';
 import type { InitiatePaymentDto, OnlineMethod, RefundPaymentDto } from './dto/index.js';
 import type { PaymentModel, PaymentSessionModel } from './entities/payment.model.js';
-import { PaymobGatewayClient } from './paymob/paymob-gateway.client.js';
+import { cleanKey, PaymobGatewayClient } from './paymob/paymob-gateway.client.js';
 import { callbackHmacMessage, transactionHmacMessage, verifyPaymobHmac } from './paymob/paymob-hmac.js';
 import type { OpsAlertEvent } from '../monitoring/error-alerts.listener.js';
 
@@ -84,7 +84,7 @@ export class PaymentsService {
     private readonly events: EventEmitter2,
     config: ConfigService,
   ) {
-    this.hmacSecret = config.get<string>('PAYMOB_HMAC_SECRET') ?? '';
+    this.hmacSecret = cleanKey(config.get<string>('PAYMOB_HMAC_SECRET'));
     this.backendUrl = (config.get<string>('APP_BACKEND_URL') || config.get<string>('APP_URL') || '').replace(/\/+$/, '');
     this.frontendUrl = (config.get<string>('FRONTEND_URL') || 'http://localhost:3000').replace(/\/+$/, '');
   }
