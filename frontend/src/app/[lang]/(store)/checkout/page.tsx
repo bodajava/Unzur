@@ -10,9 +10,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CheckoutPage() {
   const t = await getDictionary(await getLang());
   return (
-    <section className="bg-page px-6 pt-32 pb-28 sm:px-10 sm:pt-40 lg:px-14">
-      <div className="mx-auto max-w-6xl">
-        <h1 className="display mb-12 text-[clamp(2.8rem,8vw,6rem)]">{t.checkout.title}</h1>
+    <section className="bg-page pt-[5.5rem] sm:pt-24">
+      <h1 className="sr-only">{t.checkout.title}</h1>
+      <div className="border-t border-ink/10 dark:border-white/8">
         <CheckoutForm />
       </div>
     </section>
