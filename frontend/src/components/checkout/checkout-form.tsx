@@ -549,7 +549,7 @@ export function CheckoutForm() {
                 <div className="flex items-center justify-between gap-4 rounded-lg border border-blue bg-blue/[0.04] p-4 ring-1 ring-blue dark:border-ink dark:bg-ink/[0.06] dark:ring-ink">
                   <div>
                     <p className="text-[15px] font-semibold">
-                      {t.checkout.shipping} ({fmt(t.checkout.days, { days: rate.data.estimatedDays })})
+                      {t.checkout.shipping}
                     </p>
                     <p className="mt-0.5 text-sm text-muted">{fmt(t.checkout.days, { days: rate.data.estimatedDays })}</p>
                   </div>

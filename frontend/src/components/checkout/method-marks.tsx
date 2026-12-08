@@ -4,9 +4,9 @@ import type { PaymentMethod } from "@/lib/api/types";
 /** A white acceptance-mark chip holding the brand's own logo. */
 function Mark({ src, label, pad = "px-1.5 py-1" }: { src: string; label: string; pad?: string }) {
   return (
-    <span className={`grid h-[26px] w-[42px] place-items-center rounded-[5px] border border-black/10 bg-white ${pad}`}>
+    <span className={`block h-[26px] w-[42px] shrink-0 overflow-hidden rounded-[5px] border border-black/10 bg-white ${pad}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- tiny static SVG marks */}
-      <img src={src} alt={label} title={label} className="max-h-full max-w-full object-contain" loading="lazy" decoding="async" />
+      <img src={src} alt={label} title={label} className="block size-full object-contain" loading="lazy" decoding="async" />
     </span>
   );
 }
@@ -29,7 +29,7 @@ export function MethodMarks({ method }: { method: PaymentMethod }) {
           <Mark src="/payments/vodafone.svg" label="Vodafone Cash" pad="p-1" />
           <Mark src="/payments/etisalat.svg" label="e& money" pad="p-1" />
           <span className="hidden sm:contents">
-            <Mark src="/payments/orange.svg" label="Orange Cash" pad="p-1" />
+            <Mark src="/payments/orange.svg" label="Orange Cash" pad="p-[3px]" />
           </span>
         </>
       )}
