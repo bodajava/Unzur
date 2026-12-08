@@ -45,6 +45,10 @@ const nextConfig = {
         destination: "https://unzur.net/:path*",
         permanent: true,
       },
+      // Renamed pieces and a removed category that Google still has indexed.
+      { source: "/:lang(en|ar)/products/real-folder", destination: "/en/products/desktop-folder", permanent: true },
+      { source: "/:lang(en|ar)/products/el-blockaya", destination: "/en/products/glassblock", permanent: true },
+      { source: "/:lang(en|ar)/category/furniture", destination: "/en/category/decor", permanent: true },
     ];
   },
   async rewrites() {

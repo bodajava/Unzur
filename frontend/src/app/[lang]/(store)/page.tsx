@@ -95,12 +95,11 @@ export default async function HomePage() {
             "@type": "ItemList",
             name: t.meta.bestSellersList,
             inLanguage: lang,
-            itemListElement: productEntries.map(({ p, url, productId }, i) => ({
+            itemListElement: productEntries.map(({ url }, i) => ({
               "@type": "ListItem",
               position: i + 1,
+              // Summary-list format: url only (url and item together are invalid).
               url,
-              name: p.name,
-              item: { "@id": productId },
             })),
           },
           ...productEntries.map((e) => e.productNode),

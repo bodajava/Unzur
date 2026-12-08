@@ -7,7 +7,7 @@ import { getDictionary, getLang } from "@/i18n/server";
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
   const t = await getDictionary(lang);
-  return { title: t.order.trackTitle, description: t.order.trackIntro, alternates: alternatesFor(lang, "/track") };
+  return { title: t.order.trackTitle, description: t.order.trackIntro, alternates: alternatesFor(lang, "/track"), robots: { index: false, follow: true } };
 }
 
 export default function TrackPage() {

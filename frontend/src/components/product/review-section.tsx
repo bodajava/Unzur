@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { useI18n } from "@/i18n/client";
 import { fmt, formatDate, plural } from "@/i18n/format";
 import { ApiError } from "@/lib/api/client";
@@ -14,6 +14,7 @@ import type { Review, ReviewPage } from "@/lib/api/types";
 const STAR = "m10 1.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8L10 1.6Z";
 const MAX_PHOTOS = 4;
 const PAGE = 6;
+const noSubscribe = () => () => {};
 
 export function Stars({ value, label, size = "size-4" }: { value: number; label: string; size?: string }) {
   return (
@@ -257,10 +258,15 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
   const [limit, setLimit] = useState(PAGE);
   const [writing, setWriting] = useState(false);
   const [thanks, setThanks] = useState<string | null>(null);
+  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
   const reviews = useQuery({
     queryKey: ["reviews", productId, limit],
     queryFn: () => reviewsApi.list(productId, { page: 1, limit }),
-    initialData: limit === PAGE && initial ? initial : undefined,
+    // No initialData and off until mounted: a query holding data reads
+    // Date.now() while the page is prerendered, and Next then renders the whole
+    // product on the client (no H1 or product data in the HTML Google sees).
+    // The server's first page of reviews is shown until this loads.
+    enabled: mounted,
     placeholderData: (prev) => prev,
   });
   const page = reviews.data ?? initial;

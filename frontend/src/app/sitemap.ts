@@ -32,7 +32,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     { path: "/about", changeFrequency: "weekly", priority: 0.7 },
     { path: "/contact", changeFrequency: "weekly", priority: 0.5 },
-    { path: "/track", changeFrequency: "weekly", priority: 0.3 },
     ...["returns", "shipping", "privacy", "terms"].map((s) => ({ path: `/legal/${s}`, changeFrequency: "weekly" as const, priority: 0.3 })),
     ...listedCategories.map((c) => ({ path: `/category/${c.slug}`, changeFrequency: "weekly" as const, priority: 0.8, lastModified: newest })),
     ...products.map((p) => ({

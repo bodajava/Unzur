@@ -9,6 +9,8 @@ export const en = {
     description:
       "Creative Decor cool Lighting by UNZUR. Pieces shaped by architecture and imagination: shop decor, lamps and lights made to be looked at.",
     bestSellersList: "UNZUR best sellers",
+    shopDescription: "Shop every UNZUR piece: decor, lamps and lights designed in Egypt. Delivery across Egypt, cash on delivery, card or mobile wallet.",
+    aboutDescription: "The story behind UNZUR (أنظر): an Egyptian studio making decor and lighting shaped by architecture and imagination, from Cairo to every governorate.",
   },
   common: {
     skipToContent: "Skip to content",

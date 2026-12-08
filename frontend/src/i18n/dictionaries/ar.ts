@@ -8,6 +8,8 @@ export const ar: Dictionary = {
     description:
       "Creative Decor cool Lighting by UNZUR. Pieces shaped by architecture and imagination: shop decor, lamps and lights made to be looked at.",
     bestSellersList: "الأكثر مبيعًا في أنظر",
+    shopDescription: "تسوّق كل قطع أنظر: ديكور ولمبات وإضاءة متصممة في مصر. توصيل لكل المحافظات، والدفع عند الاستلام أو بالكارت أو المحفظة.",
+    aboutDescription: "حكاية أنظر (UNZUR): استوديو مصري بيعمل قطع ديكور وإضاءة مستوحاة من العمارة والخيال، من القاهرة لكل المحافظات.",
   },
   common: {
     skipToContent: "تخطَّ إلى المحتوى",

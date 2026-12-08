@@ -10,9 +10,10 @@ import { site } from "@/lib/site";
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
   const isAr = lang === "ar";
+  const t = await getDictionary(lang);
   return {
     title: isAr ? "عن أنظر" : "About UNZUR",
-    description: isAr ? site.descriptionAr : site.description,
+    description: t.meta.aboutDescription,
     alternates: alternatesFor(lang, "/about"),
   };
 }
