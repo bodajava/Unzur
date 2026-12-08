@@ -430,8 +430,7 @@ export class PaymentsService {
 
   /**
    * The products (with photos) and delivery fee, for the left side of Paymob's
-   * checkout page. When discounts make them not add up to the total, the
-   * gateway falls back to a single order line.
+   * checkout page. With a discount they become one line at the paid total.
    */
   private async checkoutItems(order: OrderEntity): Promise<PaymobItem[]> {
     // Only decoration: a lookup failure must not block the payment.
@@ -451,7 +450,22 @@ export class PaymentsService {
     if (order.shippingCost > 0) {
       lines.push({ name: 'Delivery', amount: order.shippingCost, quantity: 1, description: 'Delivery fee' });
     }
-    return lines;
+    if (lines.reduce((sum, l) => sum + l.amount * l.quantity, 0) === order.totalAmount) return lines;
+
+    // Discounts, gift cards or points: Paymob needs the lines to add up to the
+    // total, so show one line with the products' names and the first photo.
+    const names = full.items.map((i) => i.productName);
+    const name = names.length > 2 ? `${names.slice(0, 2).join(' + ')} + ${names.length - 2} more` : names.join(' + ');
+    const image = lines.find((l) => l.image)?.image;
+    return [
+      {
+        name,
+        amount: order.totalAmount,
+        quantity: 1,
+        description: `Order ${order.orderNumber}, after discount`,
+        ...(image ? { image } : {}),
+      },
+    ];
   }
 
   private absoluteUrl(url: string | null): string | undefined {
