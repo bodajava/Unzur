@@ -437,18 +437,27 @@ export class PaymentsService {
     const full = await this.orders.findWithItems(order.id).catch(() => null);
     if (!full?.items.length) return [];
     const lines: PaymobItem[] = full.items.map((item) => {
-      const name = [item.productName, item.variantName].filter(Boolean).join(' - ');
       const image = this.absoluteUrl(item.imageUrl);
+      // The name carries the product; the line under it says which version, so
+      // two lines on the Paymob page don't read the same.
+      const details = [item.variantName, item.choice].filter(Boolean).join(' · ');
       return {
-        name,
+        name: item.productName,
         amount: item.priceAtPurchase,
         quantity: item.quantity,
-        description: item.choice ? `${name} (${item.choice})` : name,
+        description: details || 'UNZUR original',
         ...(image ? { image } : {}),
       };
     });
     if (order.shippingCost > 0) {
-      lines.push({ name: 'Delivery', amount: order.shippingCost, quantity: 1, description: 'Delivery fee' });
+      const truck = /^https:\/\//.test(this.frontendUrl) ? `${this.frontendUrl}/payments/delivery.png` : undefined;
+      lines.push({
+        name: 'Delivery',
+        amount: order.shippingCost,
+        quantity: 1,
+        description: 'Home delivery',
+        ...(truck ? { image: truck } : {}),
+      });
     }
     if (lines.reduce((sum, l) => sum + l.amount * l.quantity, 0) === order.totalAmount) return lines;
 
