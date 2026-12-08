@@ -13,6 +13,8 @@ import { useCart, useGiftCardBalance, usePlaceOrder, useSession, useShippingRate
 import type { CheckoutInput, PaymentMethod } from "@/lib/api/types";
 import { GOVERNORATES } from "@/lib/governorates";
 import { rememberOrder } from "./last-order";
+import { Lock } from "lucide-react";
+import { MethodMarks } from "./method-marks";
 
 type Fields = Omit<CheckoutInput, "paymentMethod" | "redeemLoyaltyPoints" | "couponCode">;
 type FieldError = Partial<Record<"customerName" | "customerEmail" | "customerPhone" | "governorate" | "city" | "street", string>>;
@@ -309,28 +311,40 @@ export function CheckoutForm() {
 
         <fieldset>
           <legend className="display text-2xl">{t.checkout.payment}</legend>
-          <div className="mt-6 space-y-3" role="radiogroup">
-            {methods.map((m) => (
-              <label
-                key={m.key}
-                className={`flex cursor-pointer items-start gap-4 rounded-2xl border p-4 transition-colors ${
-                  method === m.key ? "border-ink bg-ink/[0.04]" : "border-ink/20 hover:border-ink/50"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="payment"
-                  value={m.key}
-                  checked={method === m.key}
-                  onChange={() => setMethod(m.key)}
-                  className="mt-1 size-4 accent-[var(--color-ink)]"
-                />
-                <span>
-                  <span className="block font-semibold">{m.label}</span>
-                  <span className="mt-0.5 block text-sm text-muted">{m.hint}</span>
-                </span>
-              </label>
-            ))}
+          <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted">
+            <Lock className="size-3.5" aria-hidden />
+            {t.checkout.paymentSecure}
+          </p>
+          <div className="mt-5" role="radiogroup" aria-label={t.checkout.payment}>
+            {methods.map((m) => {
+              const on = method === m.key;
+              return (
+                <label
+                  key={m.key}
+                  className={`relative -mt-px block cursor-pointer border transition-colors first:mt-0 first:rounded-t-2xl last:rounded-b-2xl ${
+                    on ? "z-10 border-blue bg-blue/[0.04] dark:border-ink dark:bg-ink/[0.06]" : "border-ink/15 hover:bg-ink/[0.02] dark:border-white/10"
+                  }`}
+                >
+                  <span className="flex items-center gap-3.5 px-4 py-4 sm:px-5">
+                    <input
+                      type="radio"
+                      name="payment"
+                      value={m.key}
+                      checked={on}
+                      onChange={() => setMethod(m.key)}
+                      className="size-[18px] shrink-0 accent-[var(--color-blue)] dark:accent-[var(--color-ink)]"
+                    />
+                    <span className="flex-1 font-semibold leading-snug">{m.label}</span>
+                    <MethodMarks method={m.key} />
+                  </span>
+                  {on && (
+                    <span className="block border-t border-ink/10 px-4 py-4 text-sm leading-relaxed text-muted sm:px-5 dark:border-white/8">
+                      {m.hint}
+                    </span>
+                  )}
+                </label>
+              );
+            })}
           </div>
 
           <div className="mt-8">
