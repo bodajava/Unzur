@@ -5,6 +5,7 @@ import { getCategories, getPublicSettings } from "@/lib/api/server";
 import { marqueeLines } from "@/lib/promo";
 import { PrizeWheel } from "@/components/promo/prize-wheel";
 import { ForceLight } from "@/components/theme/force-light";
+import { VisitTracker } from "@/components/analytics/visit-tracker";
 
 /** The storefront: floating glass header, page, footer. */
 export default async function StoreLayout({ children }: LayoutProps<"/[lang]">) {
@@ -18,6 +19,7 @@ export default async function StoreLayout({ children }: LayoutProps<"/[lang]">) 
       <main id="main">{children}</main>
       <SiteFooter />
       <PrizeWheel />
+      <VisitTracker />
     </>
   );
 }

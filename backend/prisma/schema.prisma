@@ -781,3 +781,25 @@ model PushDevice {
   @@index([isStaff])
   @@map("push_devices")
 }
+
+/// One storefront page view. Visitors are counted by a random id the browser
+/// keeps; a session is one tab's visit. No IP address is stored.
+model SiteVisit {
+  id        String   @id @default(uuid()) @db.Uuid
+  visitorId String   @map("visitor_id")
+  sessionId String   @map("session_id")
+  userId    String?  @map("user_id") @db.Uuid
+  path      String
+  referrer  String?
+  source    String
+  device    String
+  browser   String?
+  os        String?
+  country   String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([createdAt])
+  @@index([visitorId])
+  @@index([sessionId])
+  @@map("site_visits")
+}

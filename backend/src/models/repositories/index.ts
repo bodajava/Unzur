@@ -32,3 +32,4 @@ export * from './system.repository.js';
 export * from './transaction.manager.js';
 export * from './user.repository.js';
 export * from './wishlist-item.repository.js';
+export * from './site-visit.repository.js';

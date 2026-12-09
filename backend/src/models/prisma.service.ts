@@ -33,6 +33,11 @@ const SCHEMA_PATCHES = [
   // One cart line per (product, version, choice): the Arabic and the English copy are two lines.
   `CREATE UNIQUE INDEX IF NOT EXISTS "cart_items_cart_id_product_id_variant_id_choice_key" ON "cart_items"("cart_id", "product_id", "variant_id", "choice") NULLS NOT DISTINCT`,
   `DROP INDEX IF EXISTS "cart_items_cart_id_product_id_variant_id_key"`,
+  // Storefront page views (dashboard → Visitors).
+  `CREATE TABLE IF NOT EXISTS "site_visits" ("id" UUID NOT NULL, "visitor_id" TEXT NOT NULL, "session_id" TEXT NOT NULL, "user_id" UUID, "path" TEXT NOT NULL, "referrer" TEXT, "source" TEXT NOT NULL, "device" TEXT NOT NULL, "browser" TEXT, "os" TEXT, "country" TEXT, "created_at" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "site_visits_pkey" PRIMARY KEY ("id"))`,
+  `CREATE INDEX IF NOT EXISTS "site_visits_created_at_idx" ON "site_visits"("created_at")`,
+  `CREATE INDEX IF NOT EXISTS "site_visits_visitor_id_idx" ON "site_visits"("visitor_id")`,
+  `CREATE INDEX IF NOT EXISTS "site_visits_session_id_idx" ON "site_visits"("session_id")`,
 ];
 
 @Injectable()

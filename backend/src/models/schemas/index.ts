@@ -28,3 +28,4 @@ export * from './store-setting.schema.js';
 export * from './subscriber.schema.js';
 export * from './user.schema.js';
 export * from './wishlist-item.schema.js';
+export * from './site-visit.schema.js';

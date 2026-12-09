@@ -427,3 +427,49 @@ export interface AdminGiftCard {
   createdAt: string;
   purchasedBy: { id: string; email: string; firstName: string; lastName: string } | null;
 }
+
+// ───────────── Visitors (storefront page views) ─────────────
+
+export interface VisitorCount {
+  key: string;
+  visitors: number;
+  views: number;
+}
+
+export interface VisitorSession {
+  sessionId: string;
+  visitorId: string;
+  /** Set when the visitor was signed in to their account. */
+  customer: { name: string; email: string } | null;
+  startedAt: string;
+  lastSeen: string;
+  pages: number;
+  landing: string;
+  lastPath: string;
+  source: string;
+  device: string;
+  browser: string | null;
+  os: string | null;
+  country: string | null;
+  /** How many visits this browser has made in all. */
+  visitsTotal: number;
+}
+
+export interface VisitorsSummary {
+  totals: {
+    visitors: number;
+    sessions: number;
+    pageViews: number;
+    signedIn: number;
+    returning: number;
+    onlineNow: number;
+    today: number;
+  };
+  daily: { date: string; visitors: number; pageViews: number }[];
+  pages: VisitorCount[];
+  sources: VisitorCount[];
+  devices: VisitorCount[];
+  browsers: VisitorCount[];
+  countries: VisitorCount[];
+  recent: VisitorSession[];
+}

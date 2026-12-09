@@ -25,6 +25,7 @@ import type {
   AdminOrderRow,
   Breakdown,
   CustomerAnalytics,
+  VisitorsSummary,
   DateRange,
   Granularity,
   PerformanceSort,
@@ -53,6 +54,7 @@ export const adminApi = {
     api<ProductPerformance[]>(`/admin/analytics/products-performance${qs({ ...q })}`),
   insights: () => api<Insight[]>("/admin/analytics/insights"),
   breakdown: (range: DateRange) => api<Breakdown>(`/admin/analytics/breakdown${qs({ ...range })}`),
+  visitors: (range: DateRange) => api<VisitorsSummary>(`/admin/analytics/visitors${qs({ ...range })}`),
   customerAnalytics: (range: DateRange) => api<CustomerAnalytics>(`/admin/analytics/customers${qs({ ...range })}`),
   lowStock: () => api<LowStockItem[]>("/admin/inventory/low-stock"),
 
@@ -101,6 +103,7 @@ export const akq = {
   performance: (r: DateRange) => ["admin", "performance", r] as const,
   performanceBy: (r: DateRange, sort: PerformanceSort, order: "asc" | "desc") => ["admin", "performance", r, sort, order] as const,
   breakdown: (r: DateRange) => ["admin", "breakdown", r] as const,
+  visitors: (days: number) => ["admin", "visitors", days] as const,
   customers: (r: DateRange) => ["admin", "customer-analytics", r] as const,
   insights: ["admin", "insights"] as const,
   lowStock: ["admin", "low-stock"] as const,
@@ -142,6 +145,18 @@ export const useProductPerformance = (range: DateRange, sortBy: PerformanceSort,
 
 export const useBreakdown = (range: DateRange) =>
   useQuery({ queryKey: akq.breakdown(range), queryFn: () => adminApi.breakdown(range), placeholderData: keepPreviousData });
+
+/** Dashboard → Visitors. Refreshes every minute so "on the site now" stays current. */
+export const useVisitors = (days: number) =>
+  useQuery({
+    queryKey: akq.visitors(days),
+    queryFn: () => {
+      const to = new Date();
+      return adminApi.visitors({ fromDate: new Date(to.getTime() - days * 86_400_000).toISOString(), toDate: to.toISOString() });
+    },
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
+  });
 
 export const useCustomerAnalytics = (range: DateRange) =>
   useQuery({ queryKey: akq.customers(range), queryFn: () => adminApi.customerAnalytics(range), placeholderData: keepPreviousData });
