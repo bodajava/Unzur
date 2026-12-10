@@ -472,4 +472,18 @@ export interface VisitorsSummary {
   browsers: VisitorCount[];
   countries: VisitorCount[];
   recent: VisitorSession[];
+  /** Every live product, most visited first (zero included). */
+  products: ProductVisitors[];
+}
+
+export interface ProductVisitors {
+  productId: string;
+  name: string;
+  nameAr: string | null;
+  slug: string;
+  image: string | null;
+  /** Different people who opened the product page. */
+  visitors: number;
+  /** Times the page was opened in all. */
+  views: number;
 }

@@ -102,7 +102,7 @@ export class VisitorsService {
 
   async summary(range: AnalyticsRangeDto) {
     const { from, to } = this.analytics.period(range, 30);
-    const [totals, daily, pages, sources, devices, browsers, countries, recent] = await Promise.all([
+    const [totals, daily, pages, sources, devices, browsers, countries, recent, products] = await Promise.all([
       this.visits.totals(from, to),
       this.visits.daily(from, to),
       this.visits.countBy('path', from, to, 10),
@@ -111,7 +111,8 @@ export class VisitorsService {
       this.visits.countBy('browser', from, to, 6),
       this.visits.countBy('country', from, to, 8),
       this.visits.recentSessions(from, to, 40),
+      this.visits.productVisitors(from, to),
     ]);
-    return { totals, daily, pages, sources, devices, browsers, countries, recent };
+    return { totals, daily, pages, sources, devices, browsers, countries, recent, products };
   }
 }

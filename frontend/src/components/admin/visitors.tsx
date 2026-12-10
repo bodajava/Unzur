@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useI18n } from "@/i18n/client";
-import { fmt, formatDate, plural } from "@/i18n/format";
+import { fmt, formatDate, localized, plural } from "@/i18n/format";
 import { useVisitors } from "@/lib/admin/api";
-import type { VisitorCount, VisitorSession, VisitorsSummary } from "@/lib/admin/types";
+import type { ProductVisitors, VisitorCount, VisitorSession, VisitorsSummary } from "@/lib/admin/types";
 import { errorMessage } from "@/lib/api/errors";
 import { BarList } from "./bar-list";
 import { RangePicker, type RangeDays } from "./range";
@@ -31,6 +32,11 @@ export function VisitorsView() {
 
       <Panel title={tv.daily} className="mt-6">
         {d ? empty ? <Empty text={tv.empty} /> : <DailyBars points={d.daily} /> : <Skeleton className="h-48" />}
+      </Panel>
+
+      <Panel title={tv.productsTitle} className="mt-6">
+        <p className="-mt-2 mb-1 text-xs text-muted">{tv.productsNote}</p>
+        {d ? d.products.length ? <ProductVisitorsList rows={d.products} /> : <Empty text={tv.empty} /> : <Skeleton className="h-48" />}
       </Panel>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
@@ -289,3 +295,76 @@ const countryName = (code: string) => {
     return code;
   }
 };
+
+/** Products with how many people opened each one; used on the Visitors page and the overview. */
+export function ProductVisitorsList({ rows }: { rows: ProductVisitors[] }) {
+  const { t, lang } = useI18n();
+  const tv = t.admin.visitors;
+  const max = Math.max(1, ...rows.map((r) => r.visitors));
+  return (
+    <ul className="divide-y divide-ink/10 dark:divide-white/8">
+      {rows.map((r) => (
+        <li key={r.productId} className="flex items-center gap-3 py-3">
+          <span className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-ink/10 bg-ink/6">
+            {r.image && (
+              // eslint-disable-next-line @next/next/no-img-element -- small admin thumbnail from the API
+              <img src={r.image} alt="" className="size-full object-cover" loading="lazy" decoding="async" />
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="truncate text-sm font-semibold">{localized(lang, r.name, r.nameAr)}</span>
+              <span className="shrink-0 text-lg font-semibold tabular-nums">{r.visitors}</span>
+            </div>
+            <div className="mt-1.5 flex items-center gap-3">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink/10" aria-hidden>
+                <div className="h-full rounded-full bg-blue dark:bg-pale" style={{ width: `${r.visitors ? Math.max(3, (r.visitors / max) * 100) : 0}%` }} />
+              </div>
+              <span className="shrink-0 text-[11px] text-muted tabular-nums">
+                {plural(lang, tv.viewsCount, r.visitors)} · {r.views ? plural(lang, tv.opens, r.views) : "—"}
+              </span>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The top of the dashboard overview: visitors now, today, in the period, and per product. */
+export function VisitorsGlance({ days }: { days: number }) {
+  const { t, href, lang } = useI18n();
+  const tv = t.admin.visitors;
+  const q = useVisitors(days);
+  const d = q.data;
+  const n = (v: number) => v.toLocaleString(lang === "ar" ? "ar-EG" : "en-US");
+  return (
+    <div className="mb-4 grid grid-cols-1 gap-4 sm:mb-5 sm:gap-5 lg:grid-cols-12">
+      <Panel
+        title={tv.glance}
+        className="lg:col-span-5 xl:col-span-4"
+        action={
+          <Link href={href("/admin/visitors")} className="text-xs font-semibold text-blue hover:underline dark:text-pale">
+            {tv.seeAll}
+          </Link>
+        }
+      >
+        {d ? (
+          <div className="grid grid-cols-2 gap-3">
+            <Tile label={tv.live} value={n(d.totals.onlineNow)} note={tv.liveNote} live={d.totals.onlineNow > 0} />
+            <Tile label={tv.today} value={n(d.totals.today)} note={tv.todayNote} />
+            <Tile label={fmt(tv.periodVisitors, { days })} value={n(d.totals.visitors)} note={fmt(tv.visitorsNote, { returning: n(d.totals.returning) })} />
+            <Tile label={tv.pageViews} value={n(d.totals.pageViews)} note={fmt(tv.pageViewsNote, { sessions: n(d.totals.sessions), perVisit: d.totals.sessions ? (d.totals.pageViews / d.totals.sessions).toFixed(1) : "0" })} />
+          </div>
+        ) : (
+          <Skeleton className="h-56" />
+        )}
+        {q.isError && <p className="mt-3 text-sm text-[#d1342f]">{errorMessage(q.error, t)}</p>}
+      </Panel>
+      <Panel title={tv.productsTitle} className="lg:col-span-7 xl:col-span-8">
+        <p className="-mt-2 mb-1 text-xs text-muted">{tv.productsNote}</p>
+        {d ? d.products.length ? <ProductVisitorsList rows={d.products} /> : <Empty text={tv.empty} /> : <Skeleton className="h-56" />}
+      </Panel>
+    </div>
+  );
+}

@@ -12,6 +12,7 @@ import { PushToggle } from "@/components/notifications/push-toggle";
 import { OrderQueue } from "./order-queue";
 import { granularityFor, RangePicker, rangeOf, type RangeDays } from "./range";
 import { TrendChart } from "./trend-chart";
+import { VisitorsGlance } from "./visitors";
 import { PageTitle, Panel, Skeleton } from "./ui";
 
 const RANGES = [7, 30, 90] as const satisfies readonly RangeDays[];
@@ -157,6 +158,9 @@ export function OverviewView() {
       </PageTitle>
 
       {overview.isError && <p className="mb-6 text-sm text-[#d1342f]">{errorMessage(overview.error, t)}</p>}
+
+      {/* Who is visiting the store, and which products they open. */}
+      <VisitorsGlance days={days} />
 
       <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12 sm:gap-5">
         {/* Performance: the period's figures over the sales line. */}

@@ -76,6 +76,32 @@ export class SiteVisitRepository extends BaseRepository<
     return rows.map((r) => ({ key: String(r.key), visitors: num(r.visitors), views: num(r.views) }));
   }
 
+  /** Every live product with how many visitors opened its page in [from, to), most visited first. */
+  async productVisitors(from: Date, to: Date, limit = 50) {
+    const rows = await this.db.$queryRaw<Record<string, unknown>[]>`
+      SELECT p.id, p.name, p.name_ar, p.slug,
+             (SELECT pi.url FROM product_images pi WHERE pi.product_id = p.id
+               ORDER BY pi.is_primary DESC, pi.sort_order, pi.created_at LIMIT 1) AS image,
+             COUNT(DISTINCT v.visitor_id) AS visitors,
+             COUNT(v.id) AS views
+      FROM products p
+      LEFT JOIN site_visits v
+        ON v.path = '/products/' || p.slug AND v.created_at >= ${from} AND v.created_at < ${to}
+      WHERE p.deleted_at IS NULL AND p.is_active
+      GROUP BY p.id
+      ORDER BY visitors DESC, views DESC, p.name
+      LIMIT ${limit}`;
+    return rows.map((r) => ({
+      productId: String(r.id),
+      name: String(r.name),
+      nameAr: str(r.name_ar),
+      slug: String(r.slug),
+      image: str(r.image),
+      visitors: num(r.visitors),
+      views: num(r.views),
+    }));
+  }
+
   /** The latest visits (one row per tab session), with the customer's name when signed in. */
   async recentSessions(from: Date, to: Date, limit = 40) {
     const rows = await this.db.$queryRaw<Record<string, unknown>[]>`
