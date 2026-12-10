@@ -1,4 +1,5 @@
 import { LaunchResetRepository } from './repositories/launch-reset.repository.js';
+import { OrdersCleanupRepository } from './repositories/orders-cleanup.repository.js';
 import { Global, Module } from '@nestjs/common';
 import { PrismaService } from './prisma.service.js';
 import {
@@ -67,6 +68,7 @@ const REPOSITORIES = [
   StoreSettingRepository,
   ProductImageRepository,
   LaunchResetRepository,
+  OrdersCleanupRepository,
   ProductVariantRepository,
   ProductViewRepository,
   SiteVisitRepository,
