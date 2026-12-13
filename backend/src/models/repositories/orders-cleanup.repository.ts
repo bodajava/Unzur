@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service.js';
 
-/** Tables copied to the orders_cleanup_backup schema before anything is deleted (restorable by hand). */
+/** Tables copied to the run's backup schema before anything is deleted (restorable by hand). */
 const BACKED_UP = [
   'orders', 'order_items', 'order_status_history', 'payments', 'coupon_usages',
   'loyalty_transactions', 'reviews', 'coupons', 'users',
@@ -21,7 +21,8 @@ export type OrdersCleanupResult = { ran: false; reason: string } | { ran: true; 
 export class OrdersCleanupRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async runOnce(markerKey: string, keepOrderNumber: string): Promise<OrdersCleanupResult> {
+  async runOnce(markerKey: string, keepOrderNumber: string, backupSchema: string): Promise<OrdersCleanupResult> {
+    if (!/^[a-z_][a-z0-9_]*$/.test(backupSchema)) throw new Error(`bad backup schema name: ${backupSchema}`);
     return this.prisma.$transaction(
       async (tx) => {
         await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext($1))`, markerKey);
@@ -35,10 +36,10 @@ export class OrdersCleanupRepository {
         if (keep.length !== 1) return { ran: false, reason: `order ${keepOrderNumber} not found, nothing deleted` } as const;
         const keepId = keep[0].id;
 
-        await tx.$executeRawUnsafe(`CREATE SCHEMA IF NOT EXISTS orders_cleanup_backup`);
+        await tx.$executeRawUnsafe(`CREATE SCHEMA IF NOT EXISTS ${backupSchema}`);
         for (const table of BACKED_UP) {
-          await tx.$executeRawUnsafe(`DROP TABLE IF EXISTS orders_cleanup_backup.${table}`);
-          await tx.$executeRawUnsafe(`CREATE TABLE orders_cleanup_backup.${table} AS SELECT * FROM public.${table}`);
+          await tx.$executeRawUnsafe(`DROP TABLE IF EXISTS ${backupSchema}.${table}`);
+          await tx.$executeRawUnsafe(`CREATE TABLE ${backupSchema}.${table} AS SELECT * FROM public.${table}`);
         }
 
         const run = (sql: string) => tx.$executeRawUnsafe(sql, keepId);
@@ -61,7 +62,7 @@ export class OrdersCleanupRepository {
         await tx.$executeRawUnsafe(
           `INSERT INTO settings (id, key, value, is_public, updated_at) VALUES (gen_random_uuid(), $1, $2::jsonb, false, now())`,
           markerKey,
-          JSON.stringify({ kept: keepOrderNumber, at: new Date().toISOString(), counts, backupSchema: 'orders_cleanup_backup' }),
+          JSON.stringify({ kept: keepOrderNumber, at: new Date().toISOString(), counts, backupSchema }),
         );
         return { ran: true, counts } as const;
       },
