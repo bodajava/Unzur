@@ -21,6 +21,13 @@ const nextConfig = {
   // so a dashboard change shows on every copy right away.
   cacheHandlers: { default: require.resolve("./cache-handler.cjs") },
   partialPrefetching: true,
+  experimental: {
+    // Refreshed pages stay in each process's memory, never written over the
+    // build's files on disk. Hostinger runs several processes on one folder,
+    // and a bad copy saved to disk survived restarts (only a redeploy fixed the
+    // home page 500 of 2026-12-13/14). Now a restart always starts clean.
+    isrFlushToDisk: false,
+  },
   images: {
     // Product photos come from the backend (local driver) or Vercel Blob.
     remotePatterns: [
