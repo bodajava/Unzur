@@ -32,7 +32,21 @@ import type {
  *      keeps the last good page rather than showing "not found".
  * Shorter lifetimes than RETRY would turn the data into a request-time "dynamic hole".
  */
-const RETRY = { stale: 60, revalidate: 60, expire: 300 } as const;
+const RETRY = { stale: 60, revalidate: 60, expire: 60 * 60 * 24 * 30 } as const;
+
+/**
+ * How long a page built from these reads may still be served while a fresh
+ * copy is made in the background. The built-in "minutes" and "hours" profiles
+ * expire after an hour or a day; once a page is expired Next.js must render
+ * it during the request, with nothing to fall back on. On Hostinger that
+ * request-time render of the home page failed and answered 500 until the
+ * next deploy (2026-12-13, twice). With a long expiry the last good page is
+ * always there to serve, and refreshing it happens after the response.
+ * Dashboard edits still show at once: /api/revalidate expires their tags.
+ */
+const KEEP = 60 * 60 * 24 * 30;
+const MINUTES = { stale: 300, revalidate: 60, expire: KEEP } as const;
+const HOURS = { stale: 300, revalidate: 3600, expire: KEEP } as const;
 
 class NotFoundError extends Error {}
 
@@ -121,8 +135,7 @@ async function remembered<T>(
     const before = lastGood.get(key);
     lastGood.set(key, data);
     if (JSON.stringify(before) !== JSON.stringify(data)) saveToDisk(key, data);
-    if (life === "hours") cacheLife("hours");
-    else cacheLife("minutes");
+    cacheLife(life === "hours" ? HOURS : MINUTES);
     return data;
   } catch (error) {
     cacheLife(RETRY);
