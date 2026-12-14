@@ -15,6 +15,7 @@ export function buildProductWhere(
   if (resolved.brandId) and.push({ brandId: resolved.brandId });
   if (resolved.ids) and.push({ id: { in: resolved.ids } });
   if (query.isFeatured !== undefined) and.push({ isFeatured: query.isFeatured });
+  if (query.showInShop !== undefined) and.push({ showInShop: query.showInShop });
 
   if (query.minPrice !== undefined || query.maxPrice !== undefined) {
     // Price the customer pays: salePrice when set, otherwise basePrice.

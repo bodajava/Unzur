@@ -128,6 +128,11 @@ export class UpdateProductDto {
   isFeatured?: boolean;
 
   @OptionalNotNull()
+  @ToBoolean()
+  @IsBoolean()
+  showInShop?: boolean;
+
+  @OptionalNotNull()
   @IsUUID('4')
   categoryId?: string;
 

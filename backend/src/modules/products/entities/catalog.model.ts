@@ -31,6 +31,7 @@ export class ProductCardModel {
   @Field(() => Int, { nullable: true }) salePrice: number | null;
   @Field(() => Int) stock: number;
   @Field() isFeatured: boolean;
+  @Field() showInShop: boolean;
   @Field() createdAt: Date;
   @Field() updatedAt: Date;
   @Field(() => CategoryRefModel) category: CategoryRefModel;
@@ -75,6 +76,7 @@ export class ProductDetailModel {
   @Field(() => Int, { nullable: true }) salePrice: number | null;
   @Field(() => Int) stock: number;
   @Field() isFeatured: boolean;
+  @Field() showInShop: boolean;
   @Field() createdAt: Date;
   @Field() updatedAt: Date;
   @Field(() => CategoryRefModel) category: CategoryRefModel;

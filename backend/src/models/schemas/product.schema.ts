@@ -43,6 +43,7 @@ export const PRODUCT_CARD_SELECT = {
   salePrice: true,
   stock: true,
   isFeatured: true,
+  showInShop: true,
   /** Raw JSON: toCard passes on only an enabled chart (quick add asks for the choice). */
   sizeChart: true,
   createdAt: true,
@@ -89,6 +90,7 @@ export const PRODUCT_DETAIL_SELECT = {
   salePrice: true,
   stock: true,
   isFeatured: true,
+  showInShop: true,
   /** Raw JSON: the service passes on only an enabled chart (publicSizeChart). */
   sizeChart: true,
   categoryId: true,
@@ -137,6 +139,7 @@ export const PRODUCT_ADMIN_SELECT = {
   lowStockThreshold: true,
   isActive: true,
   isFeatured: true,
+  showInShop: true,
   sizeChart: true,
   categoryId: true,
   brandId: true,

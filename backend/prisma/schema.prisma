@@ -246,6 +246,7 @@ model Product {
   lowStockThreshold Int                      @default(5) @map("low_stock_threshold")
   isActive          Boolean                  @default(true) @map("is_active")
   isFeatured        Boolean                  @default(false) @map("is_featured")
+  showInShop        Boolean                  @default(true) @map("show_in_shop")
   /// Size chart shown from a button on the product page: { enabled, title, options: [{ label, url }] } (up to 2).
   sizeChart         Json?                    @map("size_chart")
   categoryId        String                   @map("category_id") @db.Uuid
@@ -272,6 +273,7 @@ model Product {
   @@index([brandId])
   @@index([isActive, deletedAt])
   @@index([isFeatured])
+  @@index([showInShop])
   @@index([createdAt])
   @@index([searchVector], type: Gin)
   @@map("products")

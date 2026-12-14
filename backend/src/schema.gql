@@ -875,8 +875,10 @@ type ProductCard {
   salePrice: Int
   shortDescription: String
   shortDescriptionAr: String
+  showInShop: Boolean!
   slug: String!
   stock: Int!
+  updatedAt: DateTime!
   variants: [CardVariant!]!
 }
 
@@ -898,6 +900,7 @@ type ProductDetail {
   salePrice: Int
   shortDescription: String
   shortDescriptionAr: String
+  showInShop: Boolean!
   sku: String
   slug: String!
   stock: Int!
@@ -976,6 +979,7 @@ input ProductsFilter {
   minPrice: Int
   page: Int = 1
   search: String
+  showInShop: Boolean
 
   """Comma-separated fields, "-" = descending"""
   sort: String

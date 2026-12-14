@@ -65,6 +65,7 @@ const AUDITED_FIELDS = [
   'lowStockThreshold',
   'isActive',
   'isFeatured',
+  'showInShop',
   'categoryId',
   'brandId',
 ] as const satisfies readonly (keyof ProductEntity)[];
@@ -196,6 +197,7 @@ export class ProductsService implements OnApplicationBootstrap {
           lowStockThreshold: dto.lowStockThreshold ?? 5,
           isActive: dto.isActive ?? true,
           isFeatured: dto.isFeatured ?? false,
+          showInShop: dto.showInShop ?? true,
           categoryId: dto.categoryId,
           brandId: dto.brandId ?? null,
         });
@@ -272,6 +274,7 @@ export class ProductsService implements OnApplicationBootstrap {
           lowStockThreshold: dto.lowStockThreshold,
           isActive: dto.isActive,
           isFeatured: dto.isFeatured,
+          showInShop: dto.showInShop,
           categoryId: dto.categoryId,
           brandId: dto.brandId,
         });

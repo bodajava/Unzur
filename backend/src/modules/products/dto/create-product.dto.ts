@@ -122,6 +122,11 @@ export class CreateProductDto {
   @IsBoolean()
   isFeatured?: boolean;
 
+  @IsOptional()
+  @ToBoolean()
+  @IsBoolean()
+  showInShop?: boolean;
+
   @IsUUID('4')
   categoryId: string;
 

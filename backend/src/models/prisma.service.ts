@@ -28,6 +28,8 @@ function createClientOptions(config: ConfigService) {
  */
 const SCHEMA_PATCHES = [
   `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "size_chart" JSONB`,
+  `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "show_in_shop" BOOLEAN NOT NULL DEFAULT true`,
+  `CREATE INDEX IF NOT EXISTS "products_show_in_shop_idx" ON "products"("show_in_shop")`,
   `ALTER TABLE "cart_items" ADD COLUMN IF NOT EXISTS "choice" TEXT`,
   `ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "choice" TEXT`,
   // One cart line per (product, version, choice): the Arabic and the English copy are two lines.
@@ -73,7 +75,8 @@ export class PrismaService
         SELECT
           (SELECT count(*) FROM information_schema.columns
              WHERE table_schema = current_schema()
-               AND (table_name, column_name) IN (('products','size_chart'), ('cart_items','choice'), ('order_items','choice'))) = 3
+               AND (table_name, column_name) IN (('products','size_chart'), ('products','show_in_shop'), ('cart_items','choice'), ('order_items','choice'))) = 4
+          AND to_regclass('products_show_in_shop_idx') IS NOT NULL
           AND to_regclass('site_visits') IS NOT NULL
           AND to_regclass('cart_items_cart_id_product_id_variant_id_choice_key') IS NOT NULL
           AND to_regclass('site_visits_created_at_idx') IS NOT NULL

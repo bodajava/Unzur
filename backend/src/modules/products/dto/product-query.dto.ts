@@ -4,7 +4,7 @@ import { ToBoolean, ToInt, Trim } from '../../../common/decorators/index.js';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto.js';
 import { MAX_PRICE } from './create-product.dto.js';
 
-/** GET /products?page=1&limit=20&sort=-createdAt&search=&category=&brand=&minPrice=&maxPrice=&isFeatured=&inStock= */
+/** GET /products?page=1&limit=20&sort=-createdAt&search=&category=&brand=&minPrice=&maxPrice=&isFeatured=&showInShop=&inStock= */
 @InputType('ProductsFilter')
 export class ProductQueryDto extends PaginationQueryDto {
   /** Category id or slug (includes its sub-categories). */
@@ -45,6 +45,12 @@ export class ProductQueryDto extends PaginationQueryDto {
   @ToBoolean()
   @IsBoolean()
   isFeatured?: boolean;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @ToBoolean()
+  @IsBoolean()
+  showInShop?: boolean;
 
   /** true: product or one of its active variants has stock. false: nothing in stock. */
   @Field({ nullable: true })

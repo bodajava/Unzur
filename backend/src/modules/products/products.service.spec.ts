@@ -91,10 +91,11 @@ describe('CreateProductDto (multipart strings)', () => {
       basePrice: '18500',
       salePrice: '15000',
       isFeatured: 'true',
+      showInShop: 'false',
       isActive: 'false',
     });
     expect(await validate(dto)).toHaveLength(0);
-    expect(dto).toMatchObject({ basePrice: 18500, salePrice: 15000, isFeatured: true, isActive: false });
+    expect(dto).toMatchObject({ basePrice: 18500, salePrice: 15000, isFeatured: true, showInShop: false, isActive: false });
   });
 
   it('rejects salePrice >= basePrice, negatives, decimals and junk booleans', async () => {
@@ -106,9 +107,10 @@ describe('CreateProductDto (multipart strings)', () => {
         costPrice: '-1',
         stock: '1.5',
         isFeatured: 'yes',
+        showInShop: 'maybe',
       }),
     );
-    expect(errors.map((e) => e.property).sort()).toEqual(['costPrice', 'isFeatured', 'salePrice', 'stock']);
+    expect(errors.map((e) => e.property).sort()).toEqual(['costPrice', 'isFeatured', 'salePrice', 'showInShop', 'stock']);
   });
 });
 
@@ -125,6 +127,13 @@ describe('buildProductWhere', () => {
         },
         { OR: [{ stock: { gt: 0 } }, { variants: { some: { isActive: true, stock: { gt: 0 } } } }] },
       ],
+    });
+  });
+
+  it('filters on isFeatured and showInShop', () => {
+    const query = plainToInstance(ProductQueryDto, { isFeatured: 'true', showInShop: 'false' });
+    expect(buildProductWhere(query, {})).toEqual({
+      AND: [{ isFeatured: true }, { showInShop: false }],
     });
   });
 });
