@@ -51,12 +51,39 @@ export class PrismaService
 
   async onModuleInit(): Promise<void> {
     await this.$connect();
+    if (await this.schemaIsPatched()) return;
     for (const sql of SCHEMA_PATCHES) {
       try {
         await this.$executeRawUnsafe(sql);
       } catch (error) {
         new Logger(PrismaService.name).error(`Schema patch failed (${sql}): ${(error as Error).message}`);
       }
+    }
+  }
+
+  /**
+   * True when every SCHEMA_PATCHES change is already in the database. Hostinger
+   * stops the API after 5 idle minutes and starts it again on the next request,
+   * and ALTER TABLE locks its table even when the column exists. One read of
+   * the catalog lets a normal start skip them all. Update it with SCHEMA_PATCHES.
+   */
+  private async schemaIsPatched(): Promise<boolean> {
+    try {
+      const [row] = await this.$queryRawUnsafe<{ ok: boolean }[]>(`
+        SELECT
+          (SELECT count(*) FROM information_schema.columns
+             WHERE table_schema = current_schema()
+               AND (table_name, column_name) IN (('products','size_chart'), ('cart_items','choice'), ('order_items','choice'))) = 3
+          AND to_regclass('site_visits') IS NOT NULL
+          AND to_regclass('cart_items_cart_id_product_id_variant_id_choice_key') IS NOT NULL
+          AND to_regclass('site_visits_created_at_idx') IS NOT NULL
+          AND to_regclass('site_visits_visitor_id_idx') IS NOT NULL
+          AND to_regclass('site_visits_session_id_idx') IS NOT NULL
+          AND to_regclass('cart_items_cart_id_product_id_variant_id_key') IS NULL
+          AS ok`);
+      return row?.ok === true;
+    } catch {
+      return false; // can't tell: apply the patches as before
     }
   }
 
