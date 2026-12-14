@@ -9,10 +9,10 @@ import { getCategories, getPublicSettings } from "@/lib/api/server";
 import { contactInfo } from "@/lib/contact-info";
 import { NewsletterForm } from "./newsletter-form";
 
-/** The current year, cached for a day (prerendered pages can't read the clock directly). */
+/** The current year, cached for a day with a 30-day fallback lifetime (matches server.ts KEEP). */
 async function currentYear() {
   "use cache";
-  cacheLife("days");
+  cacheLife({ stale: 86400, revalidate: 86400, expire: 60 * 60 * 24 * 30 });
   return new Date().getFullYear();
 }
 

@@ -83,6 +83,9 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
       className={`${archivo.variable} ${gothic.variable} ${arabic.variable}`}
     >
       <head>
+        {/* Agent discovery in HTML instead of HTTP Link headers (proxy Link headers accumulate in Next 16 ISR .meta). */}
+        <link rel="describedby" href="/llms.txt" type="text/plain" />
+        <link rel="describedby" href="/.well-known/mcp/server-card.json" type="application/json" />
         <InlineScript html={themeScript} />
       </head>
       {/* Browser extensions (ColorZilla, Grammarly…) add attributes to <body> before

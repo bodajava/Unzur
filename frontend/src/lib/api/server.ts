@@ -1,5 +1,6 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cacheLife, cacheTag } from "next/cache";
 import { serverApiUrl as apiUrl } from "@/lib/site";
@@ -70,7 +71,11 @@ async function getOnce<T>(path: string): Promise<T> {
   });
   if (res.status === 404) throw new NotFoundError(path);
   if (!res.ok) throw new Error(`${path} -> ${res.status}`);
-  return ((await res.json()) as ApiEnvelope<T>).data;
+  const envelope = (await res.json()) as ApiEnvelope<T> | null;
+  if (!envelope || envelope.success === false || envelope.data === undefined) {
+    throw new Error(`${path} -> invalid API envelope`);
+  }
+  return envelope.data;
 }
 
 /** A stalled request usually goes through on a second try (a fresh connection). */
@@ -83,9 +88,29 @@ async function get<T>(path: string): Promise<T> {
   }
 }
 
-/** The last good answer per read: in memory, and on disk for restarts and the site's other processes. */
+/**
+ * Runs background disk persistence outside any active Next.js prerender /
+ * "use cache" AsyncLocalStorage context so it can never trigger dynamic
+ * bailouts or abort a prerender. Captured at module load (no active render).
+ */
+const outsideRender = AsyncLocalStorage.snapshot();
+
+/** The last good answer per read: bounded in memory, and on disk for restarts and other workers. */
+const MAX_LAST_GOOD = 200;
 const lastGood = new Map<string, unknown>();
 const LAST_GOOD_DIR = join(process.cwd(), ".next", "cache", "unzur-last-good");
+let diskSeq = 0;
+
+function setLastGood(key: string, data: unknown): void {
+  if (lastGood.has(key)) lastGood.delete(key);
+  lastGood.set(key, data);
+  while (lastGood.size > MAX_LAST_GOOD) {
+    const oldest = lastGood.keys().next().value;
+    if (oldest === undefined) break;
+    lastGood.delete(oldest);
+  }
+}
+
 /** One file per read, so the build's parallel workers never overwrite each other. */
 const fileOf = (key: string) => join(LAST_GOOD_DIR, `${createHash("sha1").update(key).digest("hex")}.json`);
 
@@ -100,16 +125,20 @@ async function diskCopy(key: string): Promise<{ data: unknown } | undefined> {
 
 /** Saves one answer (written whole, then renamed, so a reader never sees half a file). */
 function saveToDisk(key: string, data: unknown): void {
-  void (async () => {
-    try {
-      await mkdir(LAST_GOOD_DIR, { recursive: true });
-      const tmp = `${fileOf(key)}.${process.pid}.${Date.now()}.tmp`;
-      await writeFile(tmp, JSON.stringify(data));
-      await rename(tmp, fileOf(key));
-    } catch {
-      /* a read-only disk only loses the restart copy */
-    }
-  })();
+  const seq = ++diskSeq;
+  outsideRender(() => {
+    void (async () => {
+      const tmp = `${fileOf(key)}.${process.pid}.${seq}.tmp`;
+      try {
+        await mkdir(LAST_GOOD_DIR, { recursive: true });
+        await writeFile(tmp, JSON.stringify(data));
+        await rename(tmp, fileOf(key));
+      } catch {
+        await unlink(tmp).catch(() => {});
+        /* a read-only disk only loses the restart copy */
+      }
+    })();
+  });
 }
 
 /** The built-in cache profiles these reads use for a good answer. */
@@ -129,22 +158,25 @@ async function remembered<T>(
   fallback: () => T,
   onNotFound?: () => T,
   strict = false,
+  persistToDisk = true,
 ): Promise<T> {
   try {
     const data = await load();
     const before = lastGood.get(key);
-    lastGood.set(key, data);
-    if (JSON.stringify(before) !== JSON.stringify(data)) saveToDisk(key, data);
+    setLastGood(key, data);
+    if (persistToDisk && JSON.stringify(before) !== JSON.stringify(data)) saveToDisk(key, data);
     cacheLife(life === "hours" ? HOURS : MINUTES);
     return data;
   } catch (error) {
     cacheLife(RETRY);
     if (error instanceof NotFoundError && onNotFound) return onNotFound();
     if (lastGood.has(key)) return lastGood.get(key) as T;
-    const saved = await diskCopy(key);
-    if (saved) {
-      lastGood.set(key, saved.data);
-      return saved.data as T;
+    if (persistToDisk) {
+      const saved = await diskCopy(key);
+      if (saved) {
+        setLastGood(key, saved.data);
+        return saved.data as T;
+      }
     }
     if (strict && !building) throw error;
     return fallback();
@@ -164,19 +196,26 @@ export async function getCategories(): Promise<CategoryNode[]> {
   return remembered("categories", "hours", () => get<CategoryNode[]>("/categories"), () => []);
 }
 
-/** Best sellers for the home page: featured pieces, newest first (falls back to newest). */
-export async function getBestSellers(limit = 8): Promise<ProductCard[]> {
+/** Best sellers for the home page: ONLY products the admin picked as Best Sellers (isFeatured=true). */
+export async function getBestSellers(limit = 12): Promise<ProductCard[]> {
   "use cache";
   cacheTag("products");
   return remembered(
     `best:${limit}`,
     "minutes",
-    async () => {
-      const featured = await get<Paginated<ProductCard>>(`/products?isFeatured=true&limit=${limit}&sort=-createdAt`);
-      return featured.items.length
-        ? featured.items
-        : (await get<Paginated<ProductCard>>(`/products?limit=${limit}&sort=-createdAt`)).items;
-    },
+    async () => (await get<Paginated<ProductCard>>(`/products?isFeatured=true&limit=${limit}&sort=-createdAt`)).items,
+    () => [],
+  );
+}
+
+/** Shop grid for the home page: products the admin turned "Show in Shop" on for (isActive && showInShop). */
+export async function getHomeShopProducts(limit = 48): Promise<ProductCard[]> {
+  "use cache";
+  cacheTag("products");
+  return remembered(
+    `home-shop:${limit}`,
+    "minutes",
+    async () => (await get<Paginated<ProductCard>>(`/products?showInShop=true&limit=${limit}&sort=-createdAt`)).items,
     () => [],
   );
 }
@@ -245,6 +284,8 @@ export async function getProducts(params: ProductQuery = {}): Promise<Paginated<
   "use cache";
   cacheTag("products");
   const limit = params.limit ?? 20;
+  // Arbitrary search queries are unbounded: never fill .next/cache/unzur-last-good with them.
+  const persistToDisk = !params.search;
   return remembered(
     `products:${query({ ...params })}`,
     "minutes",
@@ -253,6 +294,9 @@ export async function getProducts(params: ProductQuery = {}): Promise<Paginated<
       items: [],
       meta: { total: 0, page: params.page ?? 1, limit, totalPages: 0, hasNextPage: false, hasPrevPage: false },
     }),
+    undefined,
+    false,
+    persistToDisk,
   );
 }
 

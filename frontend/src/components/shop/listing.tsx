@@ -33,6 +33,7 @@ export async function ProductListing({ lang, t, searchParams, basePath, category
       sort: SORTS[params.sort],
       category,
       search: params.q || undefined,
+      showInShop: basePath === "/shop" ? true : undefined,
       inStock: params.inStock || undefined,
     }),
     getCategories(),

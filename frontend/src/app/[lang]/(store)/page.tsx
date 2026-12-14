@@ -1,11 +1,12 @@
 import { Collections } from "@/components/home/collections";
 import { Concept } from "@/components/home/concept";
 import { Hero } from "@/components/home/hero";
+import { HomeShop } from "@/components/home/home-shop";
 import { Pieces } from "@/components/home/pieces";
 import { JsonLd } from "@/components/ui/json-ld";
 import { localePath } from "@/i18n/config";
 import { getDictionary, getLang } from "@/i18n/server";
-import { getBestSellers, getCategories, getPublicSettings } from "@/lib/api/server";
+import { getBestSellers, getCategories, getHomeShopProducts, getPublicSettings } from "@/lib/api/server";
 import { Marquee } from "@/components/layout/marquee";
 import { marqueeLines } from "@/lib/promo";
 import { englishOnly, productPhotos } from "@/lib/seo";
@@ -13,15 +14,23 @@ import { site } from "@/lib/site";
 
 export default async function HomePage() {
   const lang = await getLang();
-  const [t, products, categories, settings] = await Promise.all([
+  const [t, bestSellers, shopProducts, categories, settings] = await Promise.all([
     getDictionary(lang),
-    getBestSellers(8),
+    getBestSellers(12),
+    getHomeShopProducts(48),
     getCategories(),
     getPublicSettings(),
   ]);
   const band = marqueeLines(settings.marquee_bottom, lang, t.nav.marquee);
   // The hero is English on every page, so its words are too.
   const words = categories.length ? [...categories.map((c) => c.name), "Pieces"] : [];
+  // Deduplicated products shown on the home page for structured data.
+  const seenIds = new Set<string>();
+  const products = [...bestSellers, ...shopProducts].filter((p) => {
+    if (seenIds.has(p.id)) return false;
+    seenIds.add(p.id);
+    return true;
+  });
 
   const egp = (piasters: number) => (piasters / 100).toFixed(2);
   const productEntries = products.map((p) => {
@@ -107,7 +116,8 @@ export default async function HomePage() {
         ]}
       />
       <Hero words={words} />
-      <Pieces products={products} />
+      {bestSellers.length > 0 && <Pieces products={bestSellers} />}
+      <HomeShop products={shopProducts} lang={lang} t={t} pullUp={bestSellers.length === 0} />
       {band && <Marquee items={band} tone="blue" />}
       <Concept />
       <Collections categories={categories} />

@@ -70,6 +70,9 @@ export const adminApi = {
   /** multipart: fields + `images` files. */
   createProduct: (form: FormData) => api<AdminProduct>("/products", { method: "POST", form }),
   updateProduct: (id: string, form: FormData) => api<AdminProduct>(`/products/${enc(id)}`, { method: "PATCH", form }),
+  /** JSON PATCH for quick visibility toggles (Best Sellers, Show in Shop, active). */
+  patchProductFlags: (id: string, body: { isActive?: boolean; isFeatured?: boolean; showInShop?: boolean }) =>
+    api<AdminProduct>(`/products/${enc(id)}`, { method: "PATCH", json: body }),
   /** multipart: enabled, title, options (JSON [{ label, image: url | "new:N" }]) and new files in `images`. */
   saveSizeChart: (id: string, form: FormData) => api<AdminProduct>(`/products/${enc(id)}/size-chart`, { method: "PUT", form }),
   deleteProduct: (id: string) => api<{ id: string; deleted: true }>(`/products/${enc(id)}`, { method: "DELETE" }),
@@ -230,6 +233,37 @@ function useProductChange<V, R>(fn: (v: V) => Promise<R>, productId?: string) {
 
 export const useCreateProduct = () => useProductChange((form: FormData) => adminApi.createProduct(form));
 export const useUpdateProduct = (id: string) => useProductChange((form: FormData) => adminApi.updateProduct(id, form), id);
+
+export function useToggleProductFlag() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string; isActive?: boolean; isFeatured?: boolean; showInShop?: boolean }) =>
+      adminApi.patchProductFlags(id, body),
+    onSuccess: (product) => {
+      client.setQueryData(pkq.one(product.id), product);
+      client.setQueriesData<Paginated<AdminProduct>>({ queryKey: ["admin", "products"] }, (prev) =>
+        prev
+          ? {
+              ...prev,
+              items: prev.items.map((item) =>
+                item.id === product.id
+                  ? {
+                      ...item,
+                      isActive: product.isActive,
+                      isFeatured: product.isFeatured,
+                      showInShop: product.showInShop,
+                    }
+                  : item,
+              ),
+            }
+          : prev,
+      );
+      void client.invalidateQueries({ queryKey: ["admin", "products"] });
+      void client.invalidateQueries({ queryKey: pkq.one(product.id) });
+      void refreshStore(["products", ...(product.slug ? [`product:${product.slug}`] : [])]);
+    },
+  });
+}
 export const useDeleteProduct = (id: string) => useProductChange(() => adminApi.deleteProduct(id), id);
 export const useSaveSizeChart = (id: string) => useProductChange((form: FormData) => adminApi.saveSizeChart(id, form), id);
 export const useAddVariant = (productId: string) =>

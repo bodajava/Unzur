@@ -238,6 +238,7 @@ export interface AdminProduct {
   lowStockThreshold: number;
   isActive: boolean;
   isFeatured: boolean;
+  showInShop: boolean;
   categoryId: string;
   brandId: string | null;
   deletedAt: string | null;
@@ -262,6 +263,8 @@ export interface AdminProduct {
 export interface AdminProductQuery extends PageQuery {
   category?: string;
   isActive?: boolean;
+  isFeatured?: boolean;
+  showInShop?: boolean;
   includeDeleted?: boolean;
   inStock?: boolean;
 }

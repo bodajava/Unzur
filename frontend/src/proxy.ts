@@ -50,15 +50,11 @@ export function proxy(request: NextRequest) {
 
   if (hasLocale) {
     if (first === STORE_LOCALE || isAdmin) {
-      if (isAdmin || isPrivate) return;
-      // No Link header here: Next.js stores a cached page together with the
-      // headers of the response that rendered it, so a header added in the
-      // proxy was saved into the page and then added again on every refresh.
-      // The home page's Link header grew each minute until LiteSpeed refused
-      // the response with a 500 (2026-12-13/14). Only Vary, which is merged.
-      const res = NextResponse.next();
-      res.headers.append("Vary", "Accept");
-      return res;
+      // Never mutate response headers (Link, Vary, etc.) on cached storefront
+      // pages from proxy.ts: Next.js 16 persists response headers into `.meta`
+      // on revalidation (causing Link to accumulate until LiteSpeed returned
+      // 500), and overwrites Vary in app-page-runtime anyway.
+      return;
     }
     const url = request.nextUrl.clone();
     url.pathname = `/${STORE_LOCALE}${pathname.slice(first.length + 1)}`;

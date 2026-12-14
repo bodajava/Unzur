@@ -78,6 +78,8 @@ export interface ProductCard {
   salePrice: number | null;
   stock: number;
   isFeatured: boolean;
+  /** Shown in the home Shop grid and /en/shop (defaults true on older API builds). */
+  showInShop?: boolean;
   createdAt: string;
   /** Last edit (sitemap lastmod, Google product feed). Missing on older API builds. */
   updatedAt?: string;
@@ -141,13 +143,14 @@ export interface Recommendation extends ProductCard {
   reason: string;
 }
 
-/** GET /products?category=&brand=&minPrice=&maxPrice=&isFeatured=&inStock= */
+/** GET /products?category=&brand=&minPrice=&maxPrice=&isFeatured=&showInShop=&inStock= */
 export interface ProductQuery extends PageQuery {
   category?: string;
   brand?: string;
   minPrice?: number;
   maxPrice?: number;
   isFeatured?: boolean;
+  showInShop?: boolean;
   inStock?: boolean;
 }
 

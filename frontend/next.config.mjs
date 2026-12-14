@@ -17,6 +17,9 @@ const api = new URL(apiOrigin ? `${apiOrigin}/api/v1` : (process.env.NEXT_PUBLIC
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   cacheComponents: true,
+  // Hostinger runs multiple lsnode workers; keep each worker's in-memory page
+  // cache lean (16 MB instead of 50 MB) to stay safely under shared RAM limits.
+  cacheMaxMemorySize: 16 * 1024 * 1024,
   // Shares cache invalidations between the site's processes (see cache-handler.cjs),
   // so a dashboard change shows on every copy right away.
   cacheHandlers: { default: require.resolve("./cache-handler.cjs") },
@@ -35,6 +38,8 @@ const nextConfig = {
       { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },
     ],
     formats: ["image/avif", "image/webp"],
+    // Cache optimized images for 30 days so workers don't repeatedly re-encode large PNGs.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
     // The optimizer refuses local addresses (SSRF guard). Allow it only when the
     // API itself runs on this machine (development); production keeps the guard.
     dangerouslyAllowLocalIP: ["localhost", "127.0.0.1", "::1"].includes(api.hostname),

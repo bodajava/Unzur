@@ -41,13 +41,23 @@ function stripLocale(pathname: string): string {
   return clean;
 }
 
+function safeDecode(value: string): string | null {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Lightweight Markdown representations of public storefront pages, served when
  * an AI agent requests `Accept: text/markdown` (rewritten from `proxy.ts`).
  */
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const rawPath = searchParams.get("path") ?? "/";
+  const parsed = new URL(request.url);
+  // After a proxy rewrite, request.url keeps the original pathname while omitting
+  // the rewritten query string, so fall back to parsed.pathname when ?path is absent.
+  const rawPath = parsed.searchParams.get("path") ?? (parsed.pathname === "/api/markdown" ? "/" : parsed.pathname);
   const route = stripLocale(rawPath);
 
   if (route === "/") {
@@ -178,8 +188,15 @@ export async function GET(request: Request) {
   }
 
   if (route.startsWith("/category/")) {
-    const slug = decodeURIComponent(route.slice("/category/".length));
-    const [category, catalog] = await Promise.all([getCategory(slug), getProducts({ category: slug, limit: 50 })]);
+    const slug = safeDecode(route.slice("/category/".length));
+    if (!slug) return markdownResponse("# 400 Bad Request\n\nInvalid category path.\n", 400);
+    let category;
+    let catalog;
+    try {
+      [category, catalog] = await Promise.all([getCategory(slug), getProducts({ category: slug, limit: 50 })]);
+    } catch {
+      return markdownResponse("# 503 Temporarily Unavailable\n\nPlease retry shortly.\n", 503);
+    }
     if (!category) return markdownResponse("# 404 Not Found\n\nCategory not found.\n", 404);
     const lines = [
       `# ${category.name} — ${site.name}`,
@@ -196,8 +213,14 @@ export async function GET(request: Request) {
   }
 
   if (route.startsWith("/products/")) {
-    const slug = decodeURIComponent(route.slice("/products/".length));
-    const product = await getProduct(slug);
+    const slug = safeDecode(route.slice("/products/".length));
+    if (!slug) return markdownResponse("# 400 Bad Request\n\nInvalid product path.\n", 400);
+    let product;
+    try {
+      product = await getProduct(slug);
+    } catch {
+      return markdownResponse("# 503 Temporarily Unavailable\n\nPlease retry shortly.\n", 503);
+    }
     if (!product) return markdownResponse("# 404 Not Found\n\nProduct not found.\n", 404);
     const inStock = product.variants.length ? product.variants.some((v) => v.stock > 0) : product.stock > 0;
     const lines: string[] = [

@@ -10,7 +10,7 @@ import { productPhotos } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
-  const [t, products] = await Promise.all([getDictionary(lang), getProducts({ limit: 8, sort: "-createdAt" })]);
+  const [t, products] = await Promise.all([getDictionary(lang), getProducts({ showInShop: true, limit: 8, sort: "-createdAt" })]);
   const description = t.meta.shopDescription;
   const images = productPhotos(products.items);
   return {

@@ -14,7 +14,15 @@ export async function POST(request: Request) {
   const auth = request.headers.get("authorization");
   if (!auth?.startsWith("Bearer ")) return Response.json({ ok: false }, { status: 401 });
 
-  const me = await fetch(`${apiUrl}/auth/me`, { headers: { authorization: auth, accept: "application/json" } });
+  let me: Response;
+  try {
+    me = await fetch(`${apiUrl}/auth/me`, {
+      headers: { authorization: auth, accept: "application/json" },
+      signal: AbortSignal.timeout(5_000),
+    });
+  } catch {
+    return Response.json({ ok: false, error: "Auth check timed out" }, { status: 503 });
+  }
   const body = (await me.json().catch(() => null)) as { data?: { role?: string } } | null;
   if (!me.ok || !body?.data?.role || !STAFF.has(body.data.role)) {
     return Response.json({ ok: false }, { status: 403 });

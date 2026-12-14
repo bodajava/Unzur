@@ -36,6 +36,7 @@ interface Fields {
   lowStockThreshold: string;
   isActive: boolean;
   isFeatured: boolean;
+  showInShop: boolean;
 }
 
 const fromProduct = (p?: AdminProduct): Fields => ({
@@ -56,6 +57,7 @@ const fromProduct = (p?: AdminProduct): Fields => ({
   lowStockThreshold: String(p?.lowStockThreshold ?? 5),
   isActive: p?.isActive ?? true,
   isFeatured: p?.isFeatured ?? false,
+  showInShop: p?.showInShop ?? true,
 });
 
 type Errors = Partial<Record<"name" | "description" | "categoryId" | "basePrice" | "salePrice" | "costPrice", string>>;
@@ -238,6 +240,7 @@ export function ProductForm({
     put("lowStockThreshold", String(Math.max(0, Number.parseInt(f.lowStockThreshold, 10) || 0)));
     put("isActive", String(f.isActive));
     put("isFeatured", String(f.isFeatured));
+    put("showInShop", String(f.showInShop));
     if (product) {
       if (photos.removed.size) put("removeImageIds", [...photos.removed].join(","));
       if (photos.kept.length) {
@@ -449,14 +452,29 @@ export function ProductForm({
             </Panel>
 
             <Panel title={tp.visibility}>
-              <label className="flex cursor-pointer items-start gap-3 text-sm">
-                <input type="checkbox" checked={f.isActive} onChange={set("isActive")} className="mt-0.5 size-4 accent-[var(--color-blue)]" />
-                {tp.active}
-              </label>
-              <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm">
-                <input type="checkbox" checked={f.isFeatured} onChange={set("isFeatured")} className="mt-0.5 size-4 accent-[var(--color-blue)]" />
-                {tp.featuredLabel}
-              </label>
+              <div className="space-y-4">
+                <label className="flex cursor-pointer items-start gap-3 text-sm">
+                  <input type="checkbox" checked={f.isActive} onChange={set("isActive")} className="mt-0.5 size-4 shrink-0 accent-[var(--color-blue)]" />
+                  <span>
+                    <span className="block font-medium text-ink">{tp.active}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{tp.activeHint}</span>
+                  </span>
+                </label>
+                <label className="flex cursor-pointer items-start gap-3 text-sm">
+                  <input type="checkbox" checked={f.isFeatured} onChange={set("isFeatured")} className="mt-0.5 size-4 shrink-0 accent-[var(--color-blue)]" />
+                  <span>
+                    <span className="block font-medium text-ink">{tp.featuredLabel}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{tp.featuredHint}</span>
+                  </span>
+                </label>
+                <label className="flex cursor-pointer items-start gap-3 text-sm">
+                  <input type="checkbox" checked={f.showInShop} onChange={set("showInShop")} className="mt-0.5 size-4 shrink-0 accent-[var(--color-blue)]" />
+                  <span>
+                    <span className="block font-medium text-ink">{tp.showInShopLabel}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{tp.showInShopHint}</span>
+                  </span>
+                </label>
+              </div>
             </Panel>
 
             {!readOnly && (
