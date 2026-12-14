@@ -51,12 +51,13 @@ export function proxy(request: NextRequest) {
   if (hasLocale) {
     if (first === STORE_LOCALE || isAdmin) {
       if (isAdmin || isPrivate) return;
+      // No Link header here: Next.js stores a cached page together with the
+      // headers of the response that rendered it, so a header added in the
+      // proxy was saved into the page and then added again on every refresh.
+      // The home page's Link header grew each minute until LiteSpeed refused
+      // the response with a 500 (2026-12-13/14). Only Vary, which is merged.
       const res = NextResponse.next();
       res.headers.append("Vary", "Accept");
-      res.headers.append(
-        "Link",
-        '</llms.txt>; rel="describedby"; type="text/plain", </.well-known/mcp/server-card.json>; rel="describedby"; type="application/json"',
-      );
       return res;
     }
     const url = request.nextUrl.clone();
