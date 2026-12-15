@@ -6,14 +6,18 @@ export const MAX_CUSTOM_SIZE_CM = 200;
 export const MAX_CUSTOM_SIZES = 12;
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
-const SQUARE_SIZE = /^(\d{1,3})\s*[×xX]\s*(\d{1,3})\s*cm$/i;
+const DIMENSIONS_CM = /^(\d{1,3})\s*[×xX]\s*(\d{1,3})\s*cm$/i;
 
 export interface CustomSizeOption {
-  /** Square side length in centimeters (width === height === sizeCm). */
-  sizeCm: number;
+  /** Width in centimeters. */
+  widthCm: number;
+  /** Height in centimeters (equals widthCm for squares). */
+  heightCm: number;
+  /** Mirror of widthCm when square, kept for backward compatibility. */
+  sizeCm?: number;
   label: string;
   labelAr?: string;
-  /** Friendly scale reference shown on the product page (e.g. "~MacBook Air size"). */
+  /** Friendly dimension/shape note shown on the product page. */
   hint?: string;
   hintAr?: string;
   /** Optional per-size price in piasters; omit to use the Customize variant's price. */
@@ -27,19 +31,16 @@ export interface CustomVariantConfig {
 
 export interface ParsedCustomChoice {
   color: string;
-  sizeCm: number;
+  widthCm: number;
+  heightCm: number;
   chartLabel?: string;
 }
 
-/**
- * Default square dimensions scaled around a 13" MacBook Air (30.4 x 21.5 cm ~ 653 cm²)
- * and progressively smaller compact squares.
- */
+/** Default UNZUR Customize dimensions: 10×10, 14×10, and 22×22 cm. */
 export const DEFAULT_CUSTOM_SIZES: readonly CustomSizeOption[] = [
-  { sizeCm: 15, label: 'Mini', labelAr: 'صغير جداً', hint: 'Compact desk square', hintAr: 'مربع مكتب صغير' },
-  { sizeCm: 20, label: 'Small', labelAr: 'صغير', hint: 'Smaller than MacBook Air', hintAr: 'أصغر من ماك بوك إير' },
-  { sizeCm: 25, label: 'Medium', labelAr: 'وسط', hint: '~MacBook Air scale', hintAr: 'بحجم ماك بوك إير تقريباً' },
-  { sizeCm: 30, label: 'Large', labelAr: 'كبير', hint: '~MacBook 13" width', hintAr: 'بعرض ماك بوك 13 بوصة' },
+  { widthCm: 10, heightCm: 10, sizeCm: 10, label: 'Small', labelAr: 'صغير', hint: 'Square · 10 × 10 cm', hintAr: 'مربع · 10 × 10 سم' },
+  { widthCm: 14, heightCm: 10, label: 'Medium', labelAr: 'وسط', hint: 'Wide · 14 × 10 cm', hintAr: 'مستطيل · 14 × 10 سم' },
+  { widthCm: 22, heightCm: 22, sizeCm: 22, label: 'Large', labelAr: 'كبير', hint: 'Statement · 22 × 22 cm', hintAr: 'مربع كبير · 22 × 22 سم' },
 ];
 
 function cleanOptionalText(value: unknown, field: string, maxLen: number): string | undefined {
@@ -51,15 +52,26 @@ function cleanOptionalText(value: unknown, field: string, maxLen: number): strin
   return trimmed;
 }
 
+function isValidCm(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= MIN_CUSTOM_SIZE_CM && value <= MAX_CUSTOM_SIZE_CM;
+}
+
+function extractDims(entry: Record<string, unknown>): { widthCm: unknown; heightCm: unknown } {
+  if (entry.widthCm !== undefined || entry.heightCm !== undefined) {
+    return { widthCm: entry.widthCm, heightCm: entry.heightCm };
+  }
+  return { widthCm: entry.sizeCm, heightCm: entry.sizeCm };
+}
+
 function validateSizes(raw: unknown): CustomSizeOption[] {
   if (!Array.isArray(raw) || raw.length === 0) {
-    throw new BadRequestException('Customize requires at least one square size');
+    throw new BadRequestException('Customize requires at least one size');
   }
   if (raw.length > MAX_CUSTOM_SIZES) {
-    throw new BadRequestException(`Customize supports at most ${MAX_CUSTOM_SIZES} square sizes`);
+    throw new BadRequestException(`Customize supports at most ${MAX_CUSTOM_SIZES} sizes`);
   }
 
-  const seen = new Set<number>();
+  const seen = new Set<string>();
   const cleaned: CustomSizeOption[] = [];
 
   for (const item of raw) {
@@ -67,24 +79,20 @@ function validateSizes(raw: unknown): CustomSizeOption[] {
       throw new BadRequestException('Each custom size must be an object');
     }
     const entry = item as Record<string, unknown>;
-    const sizeCm = entry.sizeCm;
-    if (
-      typeof sizeCm !== 'number' ||
-      !Number.isInteger(sizeCm) ||
-      sizeCm < MIN_CUSTOM_SIZE_CM ||
-      sizeCm > MAX_CUSTOM_SIZE_CM
-    ) {
+    const { widthCm, heightCm } = extractDims(entry);
+    if (!isValidCm(widthCm) || !isValidCm(heightCm)) {
       throw new BadRequestException(
-        `Square size must be a whole number between ${MIN_CUSTOM_SIZE_CM} and ${MAX_CUSTOM_SIZE_CM} cm`,
+        `Dimensions must be whole numbers between ${MIN_CUSTOM_SIZE_CM} and ${MAX_CUSTOM_SIZE_CM} cm`,
       );
     }
-    if (seen.has(sizeCm)) {
-      throw new BadRequestException(`Duplicate square size: ${sizeCm}×${sizeCm} cm`);
+    const key = `${widthCm}x${heightCm}`;
+    if (seen.has(key)) {
+      throw new BadRequestException(`Duplicate size: ${widthCm}×${heightCm} cm`);
     }
-    seen.add(sizeCm);
+    seen.add(key);
 
     if (typeof entry.label !== 'string' || !entry.label.trim()) {
-      throw new BadRequestException(`Size ${sizeCm}×${sizeCm} cm needs a label`);
+      throw new BadRequestException(`Size ${widthCm}×${heightCm} cm needs a label`);
     }
     const label = entry.label.trim();
     if (label.length > 40) throw new BadRequestException('Size label must be at most 40 characters');
@@ -96,13 +104,15 @@ function validateSizes(raw: unknown): CustomSizeOption[] {
     let price: number | undefined;
     if (entry.price !== undefined && entry.price !== null) {
       if (typeof entry.price !== 'number' || !Number.isInteger(entry.price) || entry.price < 0 || entry.price > MAX_PRICE) {
-        throw new BadRequestException(`Invalid price for size ${sizeCm}×${sizeCm} cm`);
+        throw new BadRequestException(`Invalid price for size ${widthCm}×${heightCm} cm`);
       }
       price = entry.price;
     }
 
     cleaned.push({
-      sizeCm,
+      widthCm,
+      heightCm,
+      ...(widthCm === heightCm ? { sizeCm: widthCm } : {}),
       label,
       ...(labelAr ? { labelAr } : {}),
       ...(hint ? { hint } : {}),
@@ -148,30 +158,26 @@ export function readCustomVariant(attributes: unknown): CustomVariantConfig | nu
 
   const raw = Array.isArray(attrs.customSizes) ? attrs.customSizes : [];
   const sizes: CustomSizeOption[] = [];
-  const seen = new Set<number>();
+  const seen = new Set<string>();
 
   for (const item of raw) {
     if (!item || typeof item !== 'object') continue;
     const entry = item as Record<string, unknown>;
-    const sizeCm = entry.sizeCm;
+    const { widthCm, heightCm } = extractDims(entry);
     const label = typeof entry.label === 'string' ? entry.label.trim() : '';
-    if (
-      typeof sizeCm !== 'number' ||
-      !Number.isInteger(sizeCm) ||
-      sizeCm < MIN_CUSTOM_SIZE_CM ||
-      sizeCm > MAX_CUSTOM_SIZE_CM ||
-      seen.has(sizeCm) ||
-      !label
-    ) {
-      continue;
-    }
-    seen.add(sizeCm);
+    if (!isValidCm(widthCm) || !isValidCm(heightCm) || !label) continue;
+    const key = `${widthCm}x${heightCm}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
     const price =
       typeof entry.price === 'number' && Number.isInteger(entry.price) && entry.price >= 0 && entry.price <= MAX_PRICE
         ? entry.price
         : undefined;
     sizes.push({
-      sizeCm,
+      widthCm,
+      heightCm,
+      ...(widthCm === heightCm ? { sizeCm: widthCm } : {}),
       label,
       ...(typeof entry.labelAr === 'string' && entry.labelAr.trim() ? { labelAr: entry.labelAr.trim() } : {}),
       ...(typeof entry.hint === 'string' && entry.hint.trim() ? { hint: entry.hint.trim() } : {}),
@@ -186,7 +192,7 @@ export function readCustomVariant(attributes: unknown): CustomVariantConfig | nu
   };
 }
 
-/** Parses "#1b44ff · 25×25 cm" or "English · #1b44ff · 25×25 cm". */
+/** Parses "#1b44ff · 14×10 cm" or "English · #1b44ff · 22×22 cm". */
 export function parseCustomChoice(choice: string | null | undefined): ParsedCustomChoice | null {
   if (!choice) return null;
   const parts = choice
@@ -200,15 +206,16 @@ export function parseCustomChoice(choice: string | null | undefined): ParsedCust
   const sizePart = parts.length === 3 ? parts[2] : parts[1];
 
   if (!HEX_COLOR.test(colorPart)) return null;
-  const match = sizePart.match(SQUARE_SIZE);
+  const match = sizePart.match(DIMENSIONS_CM);
   if (!match) return null;
-  const w = Number(match[1]);
-  const h = Number(match[2]);
-  if (w !== h || w < MIN_CUSTOM_SIZE_CM || w > MAX_CUSTOM_SIZE_CM) return null;
+  const widthCm = Number(match[1]);
+  const heightCm = Number(match[2]);
+  if (!isValidCm(widthCm) || !isValidCm(heightCm)) return null;
 
   return {
     color: colorPart.toLowerCase(),
-    sizeCm: w,
+    widthCm,
+    heightCm,
     ...(chartLabel ? { chartLabel } : {}),
   };
 }
@@ -216,11 +223,11 @@ export function parseCustomChoice(choice: string | null | undefined): ParsedCust
 /** Canonical human-readable string persisted in CartItem.choice and OrderItem.choice. */
 export function formatCustomChoice(input: ParsedCustomChoice): string {
   const color = input.color.trim().toLowerCase();
-  const base = `${color} · ${input.sizeCm}×${input.sizeCm} cm`;
+  const base = `${color} · ${input.widthCm}×${input.heightCm} cm`;
   return input.chartLabel ? `${input.chartLabel.trim()} · ${base}` : base;
 }
 
-/** Looks up the matching custom square size option (and optional price override) for a cart line. */
+/** Looks up the matching custom size option (and optional price override) for a cart line. */
 export function matchCustomSize(
   attributes: unknown,
   choice: string | null | undefined,
@@ -229,6 +236,7 @@ export function matchCustomSize(
   if (!config) return { isCustom: false };
   const parsed = parseCustomChoice(choice);
   if (!parsed) return { isCustom: true, option: null };
-  const option = config.sizes.find((s) => s.sizeCm === parsed.sizeCm) ?? null;
+  const option =
+    config.sizes.find((s) => s.widthCm === parsed.widthCm && s.heightCm === parsed.heightCm) ?? null;
   return { isCustom: true, option };
 }

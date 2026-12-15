@@ -204,21 +204,26 @@ export class CartService {
     if (custom) {
       const parsed = parseCustomChoice(choice);
       if (!parsed) {
-        throw new BadRequestException('Please choose a custom color and square size');
+        throw new BadRequestException('Please choose a custom color and size');
       }
-      const size = custom.sizes.find((s) => s.sizeCm === parsed.sizeCm);
+      const size = custom.sizes.find((s) => s.widthCm === parsed.widthCm && s.heightCm === parsed.heightCm);
       if (!size) {
-        const allowed = custom.sizes.map((s) => `${s.sizeCm}×${s.sizeCm} cm`).join(', ');
-        throw new BadRequestException(`Please choose one of the available square sizes: ${allowed}`);
+        const allowed = custom.sizes.map((s) => `${s.widthCm}×${s.heightCm} cm`).join(', ');
+        throw new BadRequestException(`Please choose one of the available sizes: ${allowed}`);
       }
       if (chart) {
         const match = chart.options.find((o) => o.label === parsed.chartLabel);
         if (!match) {
           throw new BadRequestException(`Please choose: ${chart.options.map((o) => o.label).join(' / ')}`);
         }
-        return formatCustomChoice({ color: parsed.color, sizeCm: size.sizeCm, chartLabel: match.label });
+        return formatCustomChoice({
+          color: parsed.color,
+          widthCm: size.widthCm,
+          heightCm: size.heightCm,
+          chartLabel: match.label,
+        });
       }
-      return formatCustomChoice({ color: parsed.color, sizeCm: size.sizeCm });
+      return formatCustomChoice({ color: parsed.color, widthCm: size.widthCm, heightCm: size.heightCm });
     }
 
     if (!chart) return null;

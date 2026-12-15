@@ -51,12 +51,13 @@ describe('priceCartLines', () => {
     expect(issues).toHaveLength(2);
   });
 
-  it('prices custom square sizes using per-size overrides and flags removed sizes', () => {
+  it('prices custom dimensions (square and rectangular) using per-size overrides and flags removed sizes', () => {
     const customAttrs = {
       custom: true,
       customSizes: [
-        { sizeCm: 20, label: 'Small', price: 140_000 },
-        { sizeCm: 25, label: 'Medium' },
+        { widthCm: 10, heightCm: 10, label: 'Small', price: 110_000 },
+        { widthCm: 14, heightCm: 10, label: 'Medium', price: 135_000 },
+        { widthCm: 22, heightCm: 22, label: 'Large' },
       ],
     };
     const customVariant = {
@@ -69,21 +70,21 @@ describe('priceCartLines', () => {
       isActive: true,
       attributes: customAttrs,
     };
-    const pricedOverride = row({ id: 'c1', variantId: 'vc1', choice: '#1b44ff · 20×20 cm', quantity: 1, variant: customVariant });
-    const pricedFallback = row({ id: 'c2', variantId: 'vc1', choice: '#c85a32 · 25×25 cm', quantity: 2, variant: customVariant });
+    const pricedRect = row({ id: 'c1', variantId: 'vc1', choice: '#1b44ff · 14×10 cm', quantity: 1, variant: customVariant });
+    const pricedFallback = row({ id: 'c2', variantId: 'vc1', choice: '#c85a32 · 22×22 cm', quantity: 2, variant: customVariant });
     const removedSize = row({ id: 'c3', variantId: 'vc1', choice: '#111111 · 30×30 cm', quantity: 1, variant: customVariant });
 
-    const { lines, subtotal, issues } = priceCartLines([pricedOverride, pricedFallback, removedSize]);
-    expect(lines[0]).toMatchObject({ unitPrice: 140_000, lineTotal: 140_000, isAvailable: true });
+    const { lines, subtotal, issues } = priceCartLines([pricedRect, pricedFallback, removedSize]);
+    expect(lines[0]).toMatchObject({ unitPrice: 135_000, lineTotal: 135_000, isAvailable: true });
     expect(lines[1]).toMatchObject({ unitPrice: 160_000, lineTotal: 320_000, isAvailable: true });
     expect(lines[2]).toMatchObject({ isAvailable: false });
-    expect(subtotal).toBe(460_000);
+    expect(subtotal).toBe(455_000);
     expect(issues).toHaveLength(1);
   });
 });
 
 describe('custom-variant helpers', () => {
-  it('validates custom attributes, strips fixed color, and rejects duplicates', () => {
+  it('validates custom attributes (10x10, 14x10, 22x22), strips fixed color, and rejects duplicates', () => {
     const clean = withValidCustomAttributes({ custom: true, color: '#ffffff' });
     expect(clean).toEqual({ custom: true, customSizes: DEFAULT_CUSTOM_SIZES.map((s) => ({ ...s })) });
 
@@ -91,14 +92,16 @@ describe('custom-variant helpers', () => {
       withValidCustomAttributes({
         custom: true,
         customSizes: [
-          { sizeCm: 20, label: 'Small' },
-          { sizeCm: 20, label: 'Also Small' },
+          { widthCm: 14, heightCm: 10, label: 'Medium' },
+          { widthCm: 14, heightCm: 10, label: 'Duplicate' },
         ],
       }),
     ).toThrow(BadRequestException);
 
-    expect(parseCustomChoice('#1B44FF · 25x25 cm')).toEqual({ color: '#1b44ff', sizeCm: 25 });
-    expect(formatCustomChoice({ color: '#1B44FF', sizeCm: 25, chartLabel: 'عربي' })).toBe('عربي · #1b44ff · 25×25 cm');
+    expect(parseCustomChoice('#1B44FF · 14x10 cm')).toEqual({ color: '#1b44ff', widthCm: 14, heightCm: 10 });
+    expect(formatCustomChoice({ color: '#1B44FF', widthCm: 22, heightCm: 22, chartLabel: 'عربي' })).toBe(
+      'عربي · #1b44ff · 22×22 cm',
+    );
   });
 });
 
@@ -142,7 +145,7 @@ describe('CartService', () => {
     await expect(service.updateItem({ userId: 'u1' }, 'i1', { quantity: 1 })).rejects.toThrow('Please choose a variant');
   });
 
-  it('validates custom color and allowed square size on addItem', async () => {
+  it('validates custom color and allowed dimensions (including 14×10 and 22×22) on addItem', async () => {
     const carts = {
       findByOwner: vi.fn().mockResolvedValue({ id: 'cart1' }),
       findDetailByOwner: vi.fn().mockResolvedValue(null),
@@ -168,8 +171,9 @@ describe('CartService', () => {
         attributes: {
           custom: true,
           customSizes: [
-            { sizeCm: 20, label: 'Small' },
-            { sizeCm: 25, label: 'Medium' },
+            { widthCm: 10, heightCm: 10, label: 'Small' },
+            { widthCm: 14, heightCm: 10, label: 'Medium' },
+            { widthCm: 22, heightCm: 22, label: 'Large' },
           ],
         },
       }),
@@ -195,13 +199,13 @@ describe('CartService', () => {
 
     await service.addItem(
       { userId: 'u1' },
-      { productId: 'p1', variantId: 'vc1', quantity: 1, choice: '#1B44FF · 25x25 cm' },
+      { productId: 'p1', variantId: 'vc1', quantity: 1, choice: '#1B44FF · 14x10 cm' },
     );
     expect(cartItems.create).toHaveBeenCalledWith({
       cartId: 'cart1',
       productId: 'p1',
       variantId: 'vc1',
-      choice: '#1b44ff · 25×25 cm',
+      choice: '#1b44ff · 14×10 cm',
       quantity: 1,
     });
   });
