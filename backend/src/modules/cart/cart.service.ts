@@ -9,6 +9,7 @@ import { ProductRepository } from '../../models/repositories/product.repository.
 import { TransactionManager } from '../../models/repositories/transaction.manager.js';
 import type { CartDetailRow, CartOwner } from '../../models/schemas/cart.schema.js';
 import { CouponEvaluator } from '../coupons/coupon-evaluator.service.js';
+import { formatCustomChoice, parseCustomChoice, readCustomVariant } from '../products/custom-variant.js';
 import { publicSizeChart, type PublicSizeChart } from '../products/size-chart.js';
 import { priceCartLines } from './cart-pricing.js';
 import { type AddCartItemDto, MAX_LINE_QUANTITY, type UpdateCartItemDto } from './dto/index.js';
@@ -40,8 +41,8 @@ export class CartService {
   async addItem(actor: Actor, dto: AddCartItemDto, email?: string): Promise<CartModel> {
     const owner = await this.ensureOwner(actor);
     const variantId = dto.variantId ?? null;
-    const { stock, chart } = await this.availability(dto.productId, variantId);
-    const choice = this.resolveChoice(chart, dto.choice);
+    const { stock, chart, variantAttributes } = await this.availability(dto.productId, variantId);
+    const choice = this.resolveChoice(chart, variantAttributes, dto.choice);
 
     const write = () =>
       this.tx.run(async (tx) => {
@@ -184,17 +185,42 @@ export class CartService {
       if (await this.variants.exists({ productId, isActive: true })) {
         throw new BadRequestException('Please choose a variant of this product');
       }
-      return { stock: product.stock, chart };
+      return { stock: product.stock, chart, variantAttributes: null };
     }
     const variant = await this.variants.findById(variantId);
     if (!variant || variant.productId !== productId || !variant.isActive) {
       throw new NotFoundException('Variant not found');
     }
-    return { stock: variant.stock, chart };
+    return { stock: variant.stock, chart, variantAttributes: variant.attributes };
   }
 
-  /** With a size chart the customer must pick one of its choices; without one, no choice is kept. */
-  private resolveChoice(chart: PublicSizeChart | null, choice: string | undefined): string | null {
+  /** Validates size-chart choices and custom variant color + square size selections. */
+  private resolveChoice(
+    chart: PublicSizeChart | null,
+    variantAttributes: unknown,
+    choice: string | undefined,
+  ): string | null {
+    const custom = readCustomVariant(variantAttributes);
+    if (custom) {
+      const parsed = parseCustomChoice(choice);
+      if (!parsed) {
+        throw new BadRequestException('Please choose a custom color and square size');
+      }
+      const size = custom.sizes.find((s) => s.sizeCm === parsed.sizeCm);
+      if (!size) {
+        const allowed = custom.sizes.map((s) => `${s.sizeCm}×${s.sizeCm} cm`).join(', ');
+        throw new BadRequestException(`Please choose one of the available square sizes: ${allowed}`);
+      }
+      if (chart) {
+        const match = chart.options.find((o) => o.label === parsed.chartLabel);
+        if (!match) {
+          throw new BadRequestException(`Please choose: ${chart.options.map((o) => o.label).join(' / ')}`);
+        }
+        return formatCustomChoice({ color: parsed.color, sizeCm: size.sizeCm, chartLabel: match.label });
+      }
+      return formatCustomChoice({ color: parsed.color, sizeCm: size.sizeCm });
+    }
+
     if (!chart) return null;
     const match = chart.options.find((o) => o.label === choice);
     if (!match) {

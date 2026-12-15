@@ -9,6 +9,7 @@ import { TransactionManager } from '../../models/repositories/transaction.manage
 import type { ProductVariantEntity } from '../../models/schemas/product-variant.schema.js';
 import type { CreateVariantDto, UpdateVariantDto } from './dto/index.js';
 import { ProductImageRepository } from '../../models/repositories/product-image.repository.js';
+import { withValidCustomAttributes } from './custom-variant.js';
 
 const ENTITY = 'ProductVariant';
 
@@ -55,7 +56,7 @@ export class VariantsService {
       throw new NotFoundException('Product not found');
     }
     return this.tx.run(async (tx) => {
-      const attributes = withValidColor(await this.withValidImage(productId, dto.attributes));
+      const attributes = withValidColor(withValidCustomAttributes(await this.withValidImage(productId, dto.attributes)));
       const variant = await this.variants.withTx(tx).create({
         productId,
         name: dto.name,
@@ -90,7 +91,7 @@ export class VariantsService {
       throw new BadRequestException('salePrice must be less than price');
     }
 
-    const attributes = withValidColor(await this.withValidImage(existing.productId, dto.attributes));
+    const attributes = withValidColor(withValidCustomAttributes(await this.withValidImage(existing.productId, dto.attributes)));
     return this.tx.run(async (tx) => {
       const variant = await this.variants.withTx(tx).updateById(id, {
         name: dto.name,

@@ -1,4 +1,5 @@
 import type { CartDetailItemRow } from '../../models/schemas/cart.schema.js';
+import { matchCustomSize } from '../products/custom-variant.js';
 import type { CartLineModel } from './entities/cart.model.js';
 
 /** The photo chosen for a version in the dashboard (attributes.imageId), if it still exists. */
@@ -21,14 +22,28 @@ export function priceCartLines(rows: CartDetailItemRow[]): {
   const issues: string[] = [];
   const lines = rows.map((row): CartLineModel => {
     const { product, variant } = row;
-    const originalUnitPrice = variant ? variant.price : product.basePrice;
-    const unitPrice = variant ? (variant.salePrice ?? variant.price) : (product.salePrice ?? product.basePrice);
+    const customMatch = variant ? matchCustomSize(variant.attributes, row.choice) : { isCustom: false as const };
+    const customPrice = customMatch.isCustom ? customMatch.option?.price : undefined;
+    const customInvalid = customMatch.isCustom && !customMatch.option;
+
+    const originalUnitPrice =
+      customPrice !== undefined ? customPrice : variant ? variant.price : product.basePrice;
+    const unitPrice =
+      customPrice !== undefined
+        ? customPrice
+        : variant
+          ? (variant.salePrice ?? variant.price)
+          : (product.salePrice ?? product.basePrice);
     const availableStock = variant ? variant.stock : product.stock;
     const isAvailable =
-      product.isActive && product.deletedAt === null && (variant === null || variant.isActive);
+      product.isActive &&
+      product.deletedAt === null &&
+      (variant === null || variant.isActive) &&
+      !customInvalid;
     const hasEnoughStock = row.quantity <= availableStock;
 
-    if (!isAvailable) issues.push(`"${product.name}" is no longer available`);
+    if (customInvalid) issues.push(`Selected custom size for "${product.name}" is no longer available`);
+    else if (!isAvailable) issues.push(`"${product.name}" is no longer available`);
     else if (availableStock <= 0) issues.push(`"${product.name}" is out of stock`);
     else if (!hasEnoughStock) issues.push(`Only ${availableStock} of "${product.name}" left in stock`);
 

@@ -1,4 +1,10 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  DEFAULT_CUSTOM_SIZES,
+  formatCustomChoice,
+  parseCustomChoice,
+  withValidCustomAttributes,
+} from '../products/custom-variant.js';
 import { priceCartLines } from './cart-pricing.js';
 import { CartService } from './cart.service.js';
 
@@ -44,6 +50,56 @@ describe('priceCartLines', () => {
     expect(lines[1]).toMatchObject({ inStock: false, hasEnoughStock: false });
     expect(issues).toHaveLength(2);
   });
+
+  it('prices custom square sizes using per-size overrides and flags removed sizes', () => {
+    const customAttrs = {
+      custom: true,
+      customSizes: [
+        { sizeCm: 20, label: 'Small', price: 140_000 },
+        { sizeCm: 25, label: 'Medium' },
+      ],
+    };
+    const customVariant = {
+      id: 'vc1',
+      name: 'Customize',
+      sku: 'M-CUST',
+      price: 160_000,
+      salePrice: null,
+      stock: 5,
+      isActive: true,
+      attributes: customAttrs,
+    };
+    const pricedOverride = row({ id: 'c1', variantId: 'vc1', choice: '#1b44ff · 20×20 cm', quantity: 1, variant: customVariant });
+    const pricedFallback = row({ id: 'c2', variantId: 'vc1', choice: '#c85a32 · 25×25 cm', quantity: 2, variant: customVariant });
+    const removedSize = row({ id: 'c3', variantId: 'vc1', choice: '#111111 · 30×30 cm', quantity: 1, variant: customVariant });
+
+    const { lines, subtotal, issues } = priceCartLines([pricedOverride, pricedFallback, removedSize]);
+    expect(lines[0]).toMatchObject({ unitPrice: 140_000, lineTotal: 140_000, isAvailable: true });
+    expect(lines[1]).toMatchObject({ unitPrice: 160_000, lineTotal: 320_000, isAvailable: true });
+    expect(lines[2]).toMatchObject({ isAvailable: false });
+    expect(subtotal).toBe(460_000);
+    expect(issues).toHaveLength(1);
+  });
+});
+
+describe('custom-variant helpers', () => {
+  it('validates custom attributes, strips fixed color, and rejects duplicates', () => {
+    const clean = withValidCustomAttributes({ custom: true, color: '#ffffff' });
+    expect(clean).toEqual({ custom: true, customSizes: DEFAULT_CUSTOM_SIZES.map((s) => ({ ...s })) });
+
+    expect(() =>
+      withValidCustomAttributes({
+        custom: true,
+        customSizes: [
+          { sizeCm: 20, label: 'Small' },
+          { sizeCm: 20, label: 'Also Small' },
+        ],
+      }),
+    ).toThrow(BadRequestException);
+
+    expect(parseCustomChoice('#1B44FF · 25x25 cm')).toEqual({ color: '#1b44ff', sizeCm: 25 });
+    expect(formatCustomChoice({ color: '#1B44FF', sizeCm: 25, chartLabel: 'عربي' })).toBe('عربي · #1b44ff · 25×25 cm');
+  });
 });
 
 function setup() {
@@ -84,5 +140,69 @@ describe('CartService', () => {
     cartItems.findInCart.mockResolvedValue({ id: 'i1', productId: 'p1', variantId: null, quantity: 1 });
     variants.exists.mockResolvedValue(true);
     await expect(service.updateItem({ userId: 'u1' }, 'i1', { quantity: 1 })).rejects.toThrow('Please choose a variant');
+  });
+
+  it('validates custom color and allowed square size on addItem', async () => {
+    const carts = {
+      findByOwner: vi.fn().mockResolvedValue({ id: 'cart1' }),
+      findDetailByOwner: vi.fn().mockResolvedValue(null),
+      upsertForOwner: vi.fn().mockResolvedValue({ id: 'cart1' }),
+      withTx: vi.fn(),
+    };
+    carts.withTx.mockReturnValue(carts);
+    const cartItems = {
+      lockLine: vi.fn().mockResolvedValue(null),
+      create: vi.fn(),
+      updateById: vi.fn(),
+      withTx: vi.fn(),
+    };
+    cartItems.withTx.mockReturnValue(cartItems);
+    const products = { findPublicById: vi.fn().mockResolvedValue({ id: 'p1', stock: 5, sizeChart: null }) };
+    const variants = {
+      exists: vi.fn().mockResolvedValue(true),
+      findById: vi.fn().mockResolvedValue({
+        id: 'vc1',
+        productId: 'p1',
+        stock: 5,
+        isActive: true,
+        attributes: {
+          custom: true,
+          customSizes: [
+            { sizeCm: 20, label: 'Small' },
+            { sizeCm: 25, label: 'Medium' },
+          ],
+        },
+      }),
+    };
+    const tx = { run: vi.fn((fn: (client: unknown) => unknown) => fn({})) };
+    const service = new CartService(
+      carts as never,
+      cartItems as never,
+      products as never,
+      variants as never,
+      tx as never,
+      {} as never,
+      {} as never,
+    );
+
+    await expect(
+      service.addItem({ userId: 'u1' }, { productId: 'p1', variantId: 'vc1', quantity: 1 }),
+    ).rejects.toThrow(BadRequestException);
+
+    await expect(
+      service.addItem({ userId: 'u1' }, { productId: 'p1', variantId: 'vc1', quantity: 1, choice: '#1b44ff · 30×30 cm' }),
+    ).rejects.toThrow(BadRequestException);
+
+    await service.addItem(
+      { userId: 'u1' },
+      { productId: 'p1', variantId: 'vc1', quantity: 1, choice: '#1B44FF · 25x25 cm' },
+    );
+    expect(cartItems.create).toHaveBeenCalledWith({
+      cartId: 'cart1',
+      productId: 'p1',
+      variantId: 'vc1',
+      choice: '#1b44ff · 25×25 cm',
+      quantity: 1,
+    });
   });
 });

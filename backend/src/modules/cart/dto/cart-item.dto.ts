@@ -17,12 +17,12 @@ export class AddCartItemDto {
   @IsUUID('4')
   variantId?: string;
 
-  /** Required when the product has a size chart: one of its choice names (e.g. "عربي"). */
+  /** Size-chart choice (e.g. "عربي") and/or custom color + square size (e.g. "#1b44ff · 25×25 cm"). */
   @Field(() => String, { nullable: true })
   @IsOptional()
   @Trim()
   @IsString()
-  @Length(1, 30)
+  @Length(1, 140)
   choice?: string;
 
   @Field(() => Int)
