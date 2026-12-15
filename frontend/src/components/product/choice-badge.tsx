@@ -3,8 +3,8 @@ import { parseCustomChoice } from "@/lib/custom-option";
 
 /**
  * Renders a cart or order line's `choice`.
- * Custom choices ("#1b44ff · 25×25 cm") display a live colored square swatch,
- * hex code, and square dimensions; standard size-chart choices render as text.
+ * Custom choices ("#1b44ff · 14×10 cm") display a live colored swatch,
+ * hex code, and dimensions; standard size-chart choices render as text.
  */
 export function ChoiceBadge({ choice, className = "" }: { choice: string; className?: string }) {
   const custom = parseCustomChoice(choice);
@@ -15,6 +15,8 @@ export function ChoiceBadge({ choice, className = "" }: { choice: string; classN
       </span>
     );
   }
+  const isWide = custom.widthCm > custom.heightCm;
+  const isTall = custom.heightCm > custom.widthCm;
   return (
     <span className={`inline-flex flex-wrap items-center gap-1.5 align-middle ${className}`}>
       {custom.chartLabel && (
@@ -27,9 +29,9 @@ export function ChoiceBadge({ choice, className = "" }: { choice: string; classN
       )}
       <span
         aria-hidden
-        className={`inline-block size-3.5 shrink-0 rounded-[3px] ${
-          isLight(custom.color) ? "border border-ink/30" : "ring-1 ring-ink/15"
-        }`}
+        className={`inline-block shrink-0 rounded-[3px] ${
+          isWide ? "h-3 w-4" : isTall ? "h-4 w-3" : "size-3.5"
+        } ${isLight(custom.color) ? "border border-ink/30" : "ring-1 ring-ink/15"}`}
         style={{ backgroundColor: custom.color }}
       />
       <span dir="ltr" className="font-mono text-[0.92em] uppercase">
@@ -39,7 +41,7 @@ export function ChoiceBadge({ choice, className = "" }: { choice: string; classN
         ·
       </span>
       <span dir="ltr" className="tabular-nums">
-        {custom.sizeCm}×{custom.sizeCm} cm
+        {custom.widthCm}×{custom.heightCm} cm
       </span>
     </span>
   );

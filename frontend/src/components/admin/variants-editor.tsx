@@ -23,7 +23,8 @@ import { MONEY, toEgp, toPiasters } from "./money";
 import { TableCard } from "./ui";
 
 interface SizeDraft {
-  sizeCm: string;
+  widthCm: string;
+  heightCm: string;
   label: string;
   labelAr: string;
   hint: string;
@@ -43,13 +44,14 @@ interface Row {
   color: string;
   /** The version's own product photo, or "" for the main photo. */
   imageId: string;
-  /** True when customers pick their own color and square size. */
+  /** True when customers pick their own color and dimensions. */
   isCustom: boolean;
   customSizes: SizeDraft[];
 }
 
 const toSizeDraft = (s: CustomSizeOption): SizeDraft => ({
-  sizeCm: String(s.sizeCm),
+  widthCm: String(s.widthCm),
+  heightCm: String(s.heightCm),
   label: s.label,
   labelAr: s.labelAr ?? "",
   hint: s.hint ?? "",
@@ -90,14 +92,20 @@ const EMPTY: Row = {
   customSizes: [],
 };
 
+const isDimValid = (raw: string) => {
+  if (!/^\d{1,3}$/.test(raw.trim())) return false;
+  const n = Number(raw.trim());
+  return n >= MIN_CUSTOM_SIZE_CM && n <= MAX_CUSTOM_SIZE_CM;
+};
+
 function validCustomSizes(sizes: SizeDraft[]): boolean {
   if (!sizes.length || sizes.length > MAX_CUSTOM_SIZES) return false;
-  const seen = new Set<number>();
+  const seen = new Set<string>();
   for (const s of sizes) {
-    if (!/^\d{1,3}$/.test(s.sizeCm.trim())) return false;
-    const cm = Number(s.sizeCm.trim());
-    if (cm < MIN_CUSTOM_SIZE_CM || cm > MAX_CUSTOM_SIZE_CM || seen.has(cm)) return false;
-    seen.add(cm);
+    if (!isDimValid(s.widthCm) || !isDimValid(s.heightCm)) return false;
+    const key = `${Number(s.widthCm.trim())}x${Number(s.heightCm.trim())}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
     if (!s.label.trim() || s.label.trim().length > 40) return false;
     if (s.labelAr.trim().length > 40) return false;
     if (s.hint.trim().length > 80 || s.hintAr.trim().length > 80) return false;
@@ -107,14 +115,20 @@ function validCustomSizes(sizes: SizeDraft[]): boolean {
 }
 
 function serializeSizes(sizes: SizeDraft[]): CustomSizeOption[] {
-  return sizes.map((s) => ({
-    sizeCm: Number(s.sizeCm.trim()),
-    label: s.label.trim(),
-    ...(s.labelAr.trim() ? { labelAr: s.labelAr.trim() } : {}),
-    ...(s.hint.trim() ? { hint: s.hint.trim() } : {}),
-    ...(s.hintAr.trim() ? { hintAr: s.hintAr.trim() } : {}),
-    ...(s.price.trim() ? { price: toPiasters(s.price.trim()) } : {}),
-  }));
+  return sizes.map((s) => {
+    const widthCm = Number(s.widthCm.trim());
+    const heightCm = Number(s.heightCm.trim());
+    return {
+      widthCm,
+      heightCm,
+      ...(widthCm === heightCm ? { sizeCm: widthCm } : {}),
+      label: s.label.trim(),
+      ...(s.labelAr.trim() ? { labelAr: s.labelAr.trim() } : {}),
+      ...(s.hint.trim() ? { hint: s.hint.trim() } : {}),
+      ...(s.hintAr.trim() ? { hintAr: s.hintAr.trim() } : {}),
+      ...(s.price.trim() ? { price: toPiasters(s.price.trim()) } : {}),
+    };
+  });
 }
 
 /** The version's other attributes kept as they are, with colour, photo, and Customize updated. */
@@ -215,7 +229,7 @@ function valid(r: Row) {
   );
 }
 
-/** Inline editor for square dimensions (cm × cm) inside a Customize version row. */
+/** Inline editor for custom width × height dimensions (cm) inside a Customize version row. */
 function CustomSizesEditor({
   sizes,
   onChange,
@@ -225,15 +239,18 @@ function CustomSizesEditor({
 }) {
   const { t } = useI18n();
   const tp = t.admin.product;
-  const maxCm = Math.max(30, ...sizes.map((s) => Number(s.sizeCm) || 0));
+  const maxDim = Math.max(22, ...sizes.flatMap((s) => [Number(s.widthCm) || 0, Number(s.heightCm) || 0]));
 
   const updateAt = (index: number, patch: Partial<SizeDraft>) =>
     onChange(sizes.map((s, i) => (i === index ? { ...s, ...patch } : s)));
 
   const addSize = () => {
-    const nums = sizes.map((s) => Number(s.sizeCm)).filter((n) => Number.isFinite(n) && n >= MIN_CUSTOM_SIZE_CM);
-    const nextCm = Math.min(MAX_CUSTOM_SIZE_CM, (nums.length ? Math.max(...nums) : 25) + 5);
-    onChange([...sizes, { sizeCm: String(nextCm), label: `${nextCm} cm`, labelAr: "", hint: "", hintAr: "", price: "" }]);
+    const nums = sizes.map((s) => Math.max(Number(s.widthCm) || 0, Number(s.heightCm) || 0)).filter((n) => n >= MIN_CUSTOM_SIZE_CM);
+    const nextDim = Math.min(MAX_CUSTOM_SIZE_CM, (nums.length ? Math.max(...nums) : 20) + 4);
+    onChange([
+      ...sizes,
+      { widthCm: String(nextDim), heightCm: String(nextDim), label: `${nextDim}×${nextDim}`, labelAr: "", hint: "", hintAr: "", price: "" },
+    ]);
   };
 
   const sizesOk = validCustomSizes(sizes);
@@ -261,7 +278,7 @@ function CustomSizesEditor({
         </div>
       </div>
 
-      <div className="mt-3 hidden grid-cols-[5.5rem_1.1fr_1.3fr_6.5rem_2rem] gap-2 px-1 text-[11px] text-muted sm:grid">
+      <div className="mt-3 hidden grid-cols-[10rem_1fr_1.15fr_6rem_2rem] gap-2 px-1 text-[11px] text-muted sm:grid">
         <span>{tp.customSizeCm}</span>
         <span>{tp.customSizeLabel} / {tp.customSizeLabelAr}</span>
         <span>{tp.customSizeNote} / {tp.customSizeNoteAr}</span>
@@ -271,36 +288,52 @@ function CustomSizesEditor({
 
       <ul className="mt-1.5 space-y-2">
         {sizes.map((s, idx) => {
-          const cmVal = Number(s.sizeCm);
-          const validCm = /^\d{1,3}$/.test(s.sizeCm.trim()) && cmVal >= MIN_CUSTOM_SIZE_CM && cmVal <= MAX_CUSTOM_SIZE_CM;
-          const dup = validCm && sizes.filter((x) => x.sizeCm.trim() === s.sizeCm.trim()).length > 1;
-          const scale = validCm ? Math.max(0.38, Math.min(1, cmVal / maxCm)) : 0.5;
-          const boxPx = Math.round(scale * 24);
+          const wOk = isDimValid(s.widthCm);
+          const hOk = isDimValid(s.heightCm);
+          const wVal = Number(s.widthCm);
+          const hVal = Number(s.heightCm);
+          const key = wOk && hOk ? `${wVal}x${hVal}` : "";
+          const dup = Boolean(
+            key && sizes.filter((x) => isDimValid(x.widthCm) && isDimValid(x.heightCm) && `${Number(x.widthCm)}x${Number(x.heightCm)}` === key).length > 1,
+          );
+          const boxW = wOk ? Math.max(8, Math.round((wVal / maxDim) * 24)) : 14;
+          const boxH = hOk ? Math.max(8, Math.round((hVal / maxDim) * 24)) : 14;
           return (
             <li
               key={idx}
-              className="grid grid-cols-2 items-center gap-2 rounded-lg border border-ink/8 bg-panel/70 p-2 sm:grid-cols-[5.5rem_1.1fr_1.3fr_6.5rem_2rem] dark:border-white/8"
+              className="grid grid-cols-2 items-center gap-2 rounded-lg border border-ink/8 bg-panel/70 p-2 sm:grid-cols-[10rem_1fr_1.15fr_6rem_2rem] dark:border-white/8"
             >
-              <div className="flex items-center gap-2">
+              <div className="col-span-2 flex items-center gap-1.5 sm:col-span-1">
                 <span
                   aria-hidden
                   className="grid size-7 shrink-0 place-items-center rounded border border-ink/12 bg-canvas"
-                  title={validCm ? `${cmVal} × ${cmVal} cm` : undefined}
+                  title={wOk && hOk ? `${wVal} × ${hVal} cm` : undefined}
                 >
                   <span
                     className="rounded-[2px] border border-blue/70 bg-blue/15"
-                    style={{ width: boxPx, height: boxPx }}
+                    style={{ width: boxW, height: boxH }}
                   />
                 </span>
                 <input
-                  aria-label={tp.customSizeCm}
-                  value={s.sizeCm}
-                  onChange={(e) => updateAt(idx, { sizeCm: e.target.value })}
+                  aria-label={`${tp.customSizeCm} (W)`}
+                  value={s.widthCm}
+                  onChange={(e) => updateAt(idx, { widthCm: e.target.value })}
                   inputMode="numeric"
                   dir="ltr"
-                  placeholder="25"
-                  aria-invalid={!validCm || dup ? true : undefined}
-                  className={`${cell} w-full`}
+                  placeholder="14"
+                  aria-invalid={!wOk || dup ? true : undefined}
+                  className={`${cell} w-full px-1.5 text-center`}
+                />
+                <span aria-hidden className="text-xs text-muted">×</span>
+                <input
+                  aria-label={`${tp.customSizeCm} (H)`}
+                  value={s.heightCm}
+                  onChange={(e) => updateAt(idx, { heightCm: e.target.value })}
+                  inputMode="numeric"
+                  dir="ltr"
+                  placeholder="10"
+                  aria-invalid={!hOk || dup ? true : undefined}
+                  className={`${cell} w-full px-1.5 text-center`}
                 />
               </div>
 
@@ -331,7 +364,7 @@ function CustomSizesEditor({
                   aria-label={tp.customSizeNote}
                   value={s.hint}
                   onChange={(e) => updateAt(idx, { hint: e.target.value })}
-                  placeholder="~MacBook Air"
+                  placeholder="Wide · 14 × 10 cm"
                   lang="en"
                   dir="ltr"
                   className={cell}
@@ -340,7 +373,7 @@ function CustomSizesEditor({
                   aria-label={tp.customSizeNoteAr}
                   value={s.hintAr}
                   onChange={(e) => updateAt(idx, { hintAr: e.target.value })}
-                  placeholder="بحجم ماك بوك إير"
+                  placeholder="مستطيل · 14 × 10 سم"
                   lang="ar"
                   dir="rtl"
                   className={cell}
@@ -542,8 +575,8 @@ function ExistingRow({ productId, variant, images }: { productId: string; varian
           >
             <SlidersHorizontal className="size-3" aria-hidden />
             <span>{fmt(tp.customSizesCount, { count: row.customSizes.length })}</span>
-            <span className="text-[11px] opacity-75">
-              ({row.customSizes.map((s) => `${s.sizeCm}×${s.sizeCm}`).join(" · ")} cm)
+            <span dir="ltr" className="text-[11px] opacity-75">
+              ({row.customSizes.map((s) => `${s.widthCm}×${s.heightCm}`).join(" · ")} cm)
             </span>
             <ChevronDown className={`size-3.5 transition-transform ${showSizes ? "rotate-180" : ""}`} aria-hidden />
           </button>
