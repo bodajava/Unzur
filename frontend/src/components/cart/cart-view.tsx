@@ -1,6 +1,7 @@
 "use client";
 
 import { useIsland } from "@/components/island/island-context";
+import { ChoiceBadge } from "@/components/product/choice-badge";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -65,8 +66,8 @@ function Line({ line, onNavigate }: { line: CartLine; onNavigate?: () => void })
               </p>
             )}
             {line.choice && (
-              <p dir="auto" className="mt-0.5 text-sm text-muted">
-                {line.choice}
+              <p className="mt-1 text-sm text-muted">
+                <ChoiceBadge choice={line.choice} />
               </p>
             )}
           </div>

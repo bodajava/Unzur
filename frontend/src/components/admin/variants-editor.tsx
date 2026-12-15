@@ -2,14 +2,34 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { ChevronDown, Plus, RotateCcw, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { useI18n } from "@/i18n/client";
+import { fmt } from "@/i18n/format";
 import { useAddVariant, useDeleteVariant, useUpdateVariant } from "@/lib/admin/api";
 import type { AdminImage, AdminVariant } from "@/lib/admin/types";
 import { errorMessage } from "@/lib/api/errors";
 import { colorOf, imageIdOf } from "@/lib/colors";
+import {
+  CUSTOM_WHEEL_BG,
+  DEFAULT_CUSTOM_SIZES,
+  MAX_CUSTOM_SIZES,
+  MAX_CUSTOM_SIZE_CM,
+  MIN_CUSTOM_SIZE_CM,
+  customSizesOf,
+  isCustomVariant,
+  type CustomSizeOption,
+} from "@/lib/custom-option";
 import { MONEY, toEgp, toPiasters } from "./money";
 import { TableCard } from "./ui";
+
+interface SizeDraft {
+  sizeCm: string;
+  label: string;
+  labelAr: string;
+  hint: string;
+  hintAr: string;
+  price: string;
+}
 
 interface Row {
   name: string;
@@ -19,35 +39,101 @@ interface Row {
   sale: string;
   stock: string;
   isActive: boolean;
-  /** "#rrggbb", or "" for none. */
+  /** "#rrggbb", or "" for none (unused when isCustom is true). */
   color: string;
   /** The version's own product photo, or "" for the main photo. */
   imageId: string;
+  /** True when customers pick their own color and square size. */
+  isCustom: boolean;
+  customSizes: SizeDraft[];
 }
 
-const fromVariant = (v: AdminVariant): Row => ({
-  name: v.name,
-  nameAr: v.nameAr ?? "",
-  sku: v.sku,
-  price: toEgp(v.price),
-  sale: toEgp(v.salePrice),
-  stock: String(v.stock),
-  isActive: v.isActive,
-  color: colorOf(v.attributes),
-  imageId: imageIdOf(v.attributes),
+const toSizeDraft = (s: CustomSizeOption): SizeDraft => ({
+  sizeCm: String(s.sizeCm),
+  label: s.label,
+  labelAr: s.labelAr ?? "",
+  hint: s.hint ?? "",
+  hintAr: s.hintAr ?? "",
+  price: s.price !== undefined ? toEgp(s.price) : "",
 });
-const EMPTY: Row = { name: "", nameAr: "", sku: "", price: "", sale: "", stock: "0", isActive: true, color: "", imageId: "" };
 
-/** The version's other attributes kept as they are, with colour and photo set or removed. */
-function withSwatch(
+const defaultSizeDrafts = (): SizeDraft[] => DEFAULT_CUSTOM_SIZES.map(toSizeDraft);
+
+const fromVariant = (v: AdminVariant): Row => {
+  const custom = isCustomVariant(v.attributes);
+  return {
+    name: v.name,
+    nameAr: v.nameAr ?? "",
+    sku: v.sku,
+    price: toEgp(v.price),
+    sale: toEgp(v.salePrice),
+    stock: String(v.stock),
+    isActive: v.isActive,
+    color: custom ? "" : colorOf(v.attributes),
+    imageId: imageIdOf(v.attributes),
+    isCustom: custom,
+    customSizes: custom ? customSizesOf(v.attributes).map(toSizeDraft) : [],
+  };
+};
+
+const EMPTY: Row = {
+  name: "",
+  nameAr: "",
+  sku: "",
+  price: "",
+  sale: "",
+  stock: "0",
+  isActive: true,
+  color: "",
+  imageId: "",
+  isCustom: false,
+  customSizes: [],
+};
+
+function validCustomSizes(sizes: SizeDraft[]): boolean {
+  if (!sizes.length || sizes.length > MAX_CUSTOM_SIZES) return false;
+  const seen = new Set<number>();
+  for (const s of sizes) {
+    if (!/^\d{1,3}$/.test(s.sizeCm.trim())) return false;
+    const cm = Number(s.sizeCm.trim());
+    if (cm < MIN_CUSTOM_SIZE_CM || cm > MAX_CUSTOM_SIZE_CM || seen.has(cm)) return false;
+    seen.add(cm);
+    if (!s.label.trim() || s.label.trim().length > 40) return false;
+    if (s.labelAr.trim().length > 40) return false;
+    if (s.hint.trim().length > 80 || s.hintAr.trim().length > 80) return false;
+    if (s.price.trim() && !MONEY.test(s.price.trim())) return false;
+  }
+  return true;
+}
+
+function serializeSizes(sizes: SizeDraft[]): CustomSizeOption[] {
+  return sizes.map((s) => ({
+    sizeCm: Number(s.sizeCm.trim()),
+    label: s.label.trim(),
+    ...(s.labelAr.trim() ? { labelAr: s.labelAr.trim() } : {}),
+    ...(s.hint.trim() ? { hint: s.hint.trim() } : {}),
+    ...(s.hintAr.trim() ? { hintAr: s.hintAr.trim() } : {}),
+    ...(s.price.trim() ? { price: toPiasters(s.price.trim()) } : {}),
+  }));
+}
+
+/** The version's other attributes kept as they are, with colour, photo, and Customize updated. */
+function withAttributes(
   attributes: Record<string, unknown> | null | undefined,
-  row: Pick<Row, "color" | "imageId">,
+  row: Pick<Row, "color" | "imageId" | "isCustom" | "customSizes">,
 ): Record<string, unknown> | null {
   const next: Record<string, unknown> = { ...(attributes ?? {}) };
   delete next.color;
   delete next.imageId;
-  if (row.color) next.color = row.color;
+  delete next.custom;
+  delete next.customSizes;
   if (row.imageId) next.imageId = row.imageId;
+  if (row.isCustom) {
+    next.custom = true;
+    next.customSizes = serializeSizes(row.customSizes);
+  } else if (row.color) {
+    next.color = row.color;
+  }
   return Object.keys(next).length ? next : null;
 }
 
@@ -116,8 +202,7 @@ function PhotoPick({ images, value, onChange }: { images: AdminImage[]; value: s
 /** Quick picks; any other colour comes from the picker. */
 const PRESETS = ["#111111", "#f4f1ea", "#d1342f", "#1b44ff", "#1f9d55", "#f5b301", "#8b5a2b", "#9aa0a6"];
 
-const cell =
-  "ad-input h-8 px-2.5";
+const cell = "ad-input h-8 px-2.5";
 
 function valid(r: Row) {
   return (
@@ -125,7 +210,169 @@ function valid(r: Row) {
     r.sku.trim().length > 0 &&
     MONEY.test(r.price) &&
     (!r.sale || (MONEY.test(r.sale) && toPiasters(r.sale) < toPiasters(r.price))) &&
-    /^\d{1,7}$/.test(r.stock)
+    /^\d{1,7}$/.test(r.stock) &&
+    (!r.isCustom || validCustomSizes(r.customSizes))
+  );
+}
+
+/** Inline editor for square dimensions (cm × cm) inside a Customize version row. */
+function CustomSizesEditor({
+  sizes,
+  onChange,
+}: {
+  sizes: SizeDraft[];
+  onChange: (next: SizeDraft[]) => void;
+}) {
+  const { t } = useI18n();
+  const tp = t.admin.product;
+  const maxCm = Math.max(30, ...sizes.map((s) => Number(s.sizeCm) || 0));
+
+  const updateAt = (index: number, patch: Partial<SizeDraft>) =>
+    onChange(sizes.map((s, i) => (i === index ? { ...s, ...patch } : s)));
+
+  const addSize = () => {
+    const nums = sizes.map((s) => Number(s.sizeCm)).filter((n) => Number.isFinite(n) && n >= MIN_CUSTOM_SIZE_CM);
+    const nextCm = Math.min(MAX_CUSTOM_SIZE_CM, (nums.length ? Math.max(...nums) : 25) + 5);
+    onChange([...sizes, { sizeCm: String(nextCm), label: `${nextCm} cm`, labelAr: "", hint: "", hintAr: "", price: "" }]);
+  };
+
+  const sizesOk = validCustomSizes(sizes);
+
+  return (
+    <div className="mt-3 rounded-xl border border-blue/20 bg-canvas/75 p-3.5 dark:border-pale/20 dark:bg-white/[0.03]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-xs font-semibold text-ink">{tp.customSizesTitle}</p>
+          <p className="text-[11px] text-muted">{tp.customSizesHint}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onChange(defaultSizeDrafts())}
+            className="ad-btn-ghost h-7 px-2 text-xs"
+          >
+            <RotateCcw className="size-3" aria-hidden /> {tp.resetCustomSizes}
+          </button>
+          {sizes.length < MAX_CUSTOM_SIZES && (
+            <button type="button" onClick={addSize} className="ad-btn h-7 px-2.5 text-xs">
+              <Plus className="size-3" aria-hidden /> {tp.addCustomSize}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-3 hidden grid-cols-[5.5rem_1.1fr_1.3fr_6.5rem_2rem] gap-2 px-1 text-[11px] text-muted sm:grid">
+        <span>{tp.customSizeCm}</span>
+        <span>{tp.customSizeLabel} / {tp.customSizeLabelAr}</span>
+        <span>{tp.customSizeNote} / {tp.customSizeNoteAr}</span>
+        <span>{tp.customSizePrice}</span>
+        <span />
+      </div>
+
+      <ul className="mt-1.5 space-y-2">
+        {sizes.map((s, idx) => {
+          const cmVal = Number(s.sizeCm);
+          const validCm = /^\d{1,3}$/.test(s.sizeCm.trim()) && cmVal >= MIN_CUSTOM_SIZE_CM && cmVal <= MAX_CUSTOM_SIZE_CM;
+          const dup = validCm && sizes.filter((x) => x.sizeCm.trim() === s.sizeCm.trim()).length > 1;
+          const scale = validCm ? Math.max(0.38, Math.min(1, cmVal / maxCm)) : 0.5;
+          const boxPx = Math.round(scale * 24);
+          return (
+            <li
+              key={idx}
+              className="grid grid-cols-2 items-center gap-2 rounded-lg border border-ink/8 bg-panel/70 p-2 sm:grid-cols-[5.5rem_1.1fr_1.3fr_6.5rem_2rem] dark:border-white/8"
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden
+                  className="grid size-7 shrink-0 place-items-center rounded border border-ink/12 bg-canvas"
+                  title={validCm ? `${cmVal} × ${cmVal} cm` : undefined}
+                >
+                  <span
+                    className="rounded-[2px] border border-blue/70 bg-blue/15"
+                    style={{ width: boxPx, height: boxPx }}
+                  />
+                </span>
+                <input
+                  aria-label={tp.customSizeCm}
+                  value={s.sizeCm}
+                  onChange={(e) => updateAt(idx, { sizeCm: e.target.value })}
+                  inputMode="numeric"
+                  dir="ltr"
+                  placeholder="25"
+                  aria-invalid={!validCm || dup ? true : undefined}
+                  className={`${cell} w-full`}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-1">
+                <input
+                  aria-label={tp.customSizeLabel}
+                  value={s.label}
+                  onChange={(e) => updateAt(idx, { label: e.target.value })}
+                  placeholder="Medium"
+                  lang="en"
+                  dir="ltr"
+                  aria-invalid={!s.label.trim() ? true : undefined}
+                  className={cell}
+                />
+                <input
+                  aria-label={tp.customSizeLabelAr}
+                  value={s.labelAr}
+                  onChange={(e) => updateAt(idx, { labelAr: e.target.value })}
+                  placeholder="وسط"
+                  lang="ar"
+                  dir="rtl"
+                  className={cell}
+                />
+              </div>
+
+              <div className="col-span-2 grid grid-cols-2 gap-1 sm:col-span-1">
+                <input
+                  aria-label={tp.customSizeNote}
+                  value={s.hint}
+                  onChange={(e) => updateAt(idx, { hint: e.target.value })}
+                  placeholder="~MacBook Air"
+                  lang="en"
+                  dir="ltr"
+                  className={cell}
+                />
+                <input
+                  aria-label={tp.customSizeNoteAr}
+                  value={s.hintAr}
+                  onChange={(e) => updateAt(idx, { hintAr: e.target.value })}
+                  placeholder="بحجم ماك بوك إير"
+                  lang="ar"
+                  dir="rtl"
+                  className={cell}
+                />
+              </div>
+
+              <input
+                aria-label={tp.customSizePrice}
+                value={s.price}
+                onChange={(e) => updateAt(idx, { price: e.target.value })}
+                inputMode="decimal"
+                dir="ltr"
+                placeholder={tp.customSizeSamePrice}
+                aria-invalid={s.price.trim() && !MONEY.test(s.price.trim()) ? true : undefined}
+                className={cell}
+              />
+
+              <button
+                type="button"
+                disabled={sizes.length <= 1}
+                aria-label={tp.removeCustomSize}
+                onClick={() => onChange(sizes.filter((_, i) => i !== idx))}
+                className="grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-[#d1342f]/10 hover:text-[#b02a26] disabled:opacity-30 dark:hover:text-[#ff8f8a]"
+              >
+                <Trash2 className="size-3.5" aria-hidden />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {!sizesOk && <p className="mt-2 text-xs text-[#d1342f]">{tp.customSizeError}</p>}
+    </div>
   );
 }
 
@@ -140,7 +387,14 @@ function Fields({ row, onChange, images }: { row: Row; onChange: (r: Row) => voi
     <>
       {/* English name + Arabic name, stacked in one column */}
       <div className="grid gap-1">
-        <input aria-label={tp.variantName} placeholder="EN" value={row.name} onChange={set("name")} lang="en" dir="ltr" className={cell} />
+        <div className="flex items-center gap-1.5">
+          <input aria-label={tp.variantName} placeholder="EN" value={row.name} onChange={set("name")} lang="en" dir="ltr" className={cell} />
+          {row.isCustom && (
+            <span className="shrink-0 rounded-full bg-blue/12 px-2 py-0.5 text-[10px] font-semibold text-blue dark:bg-pale/15 dark:text-pale">
+              {tp.customizeBadge}
+            </span>
+          )}
+        </div>
         <input aria-label={tp.variantNameAr} placeholder="عربي" value={row.nameAr} onChange={set("nameAr")} lang="ar" dir="rtl" className={cell} />
       </div>
       <input aria-label={tp.variantSku} value={row.sku} onChange={set("sku")} dir="ltr" className={cell} />
@@ -155,59 +409,72 @@ function Fields({ row, onChange, images }: { row: Row; onChange: (r: Row) => voi
         className={cell}
       />
       <input aria-label={tp.variantStock} value={row.stock} onChange={set("stock")} inputMode="numeric" dir="ltr" aria-invalid={bad(/^\d{0,7}$/.test(row.stock))} className={cell} />
-      {/* Colour: a circle that opens quick picks + a full picker */}
+      {/* Colour: rainbow wheel for Customize, single color swatch picker for regular versions */}
       <div className="relative flex items-center justify-center">
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-label={row.color ? `${tp.variantColor}: ${row.color}` : tp.pickColor}
-          title={row.color || tp.noColor}
-          className={`size-8 rounded-full border-2 transition-transform hover:scale-110 ${row.color ? "border-ink/20" : "border-dashed border-ink/40"}`}
-          style={row.color ? { backgroundColor: row.color } : undefined}
-        >
-          {!row.color && <span aria-hidden="true" className="text-xs text-muted">+</span>}
-        </button>
-        {open && (
-          <div className="absolute top-10 z-20 w-48 rounded-xl border border-ink/12 bg-canvas p-3 shadow-xl dark:border-white/10">
-            <div className="grid grid-cols-4 gap-2">
-              {PRESETS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-label={c}
-                  aria-pressed={row.color === c}
-                  onClick={() => {
-                    onChange({ ...row, color: c });
-                    setOpen(false);
-                  }}
-                  className={`size-8 rounded-full border border-ink/15 ${row.color === c ? "ring-2 ring-ink ring-offset-2 ring-offset-canvas" : ""}`}
-                  style={{ backgroundColor: c }}
-                />
-              ))}
-            </div>
-            <label className="mt-3 flex items-center gap-2 text-xs">
-              <input
-                type="color"
-                value={row.color || "#1b44ff"}
-                onChange={(e) => onChange({ ...row, color: e.target.value.toLowerCase() })}
-                className="h-8 w-10 cursor-pointer rounded border border-ink/20 bg-transparent"
-              />
-              {tp.pickColor}
-            </label>
-            {row.color && (
-              <button
-                type="button"
-                onClick={() => {
-                  onChange({ ...row, color: "" });
-                  setOpen(false);
-                }}
-                className="ad-btn-ghost mt-2 h-7 px-2 text-xs"
-              >
-                {tp.clearColor}
-              </button>
+        {row.isCustom ? (
+          <span
+            title={tp.customizeColorTip}
+            aria-label={tp.customizeColorTip}
+            className="grid size-8 place-items-center rounded-full border-2 border-canvas shadow-sm ring-1 ring-ink/15"
+            style={{ background: CUSTOM_WHEEL_BG }}
+          >
+            <span className="size-3 rounded-full bg-canvas shadow-inner" />
+          </span>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              aria-label={row.color ? `${tp.variantColor}: ${row.color}` : tp.pickColor}
+              title={row.color || tp.noColor}
+              className={`size-8 rounded-full border-2 transition-transform hover:scale-110 ${row.color ? "border-ink/20" : "border-dashed border-ink/40"}`}
+              style={row.color ? { backgroundColor: row.color } : undefined}
+            >
+              {!row.color && <span aria-hidden="true" className="text-xs text-muted">+</span>}
+            </button>
+            {open && (
+              <div className="absolute top-10 z-20 w-48 rounded-xl border border-ink/12 bg-canvas p-3 shadow-xl dark:border-white/10">
+                <div className="grid grid-cols-4 gap-2">
+                  {PRESETS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-label={c}
+                      aria-pressed={row.color === c}
+                      onClick={() => {
+                        onChange({ ...row, color: c });
+                        setOpen(false);
+                      }}
+                      className={`size-8 rounded-full border border-ink/15 ${row.color === c ? "ring-2 ring-ink ring-offset-2 ring-offset-canvas" : ""}`}
+                      style={{ backgroundColor: c }}
+                    />
+                  ))}
+                </div>
+                <label className="mt-3 flex items-center gap-2 text-xs">
+                  <input
+                    type="color"
+                    value={row.color || "#1b44ff"}
+                    onChange={(e) => onChange({ ...row, color: e.target.value.toLowerCase() })}
+                    className="h-8 w-10 cursor-pointer rounded border border-ink/20 bg-transparent"
+                  />
+                  {tp.pickColor}
+                </label>
+                {row.color && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChange({ ...row, color: "" });
+                      setOpen(false);
+                    }}
+                    className="ad-btn-ghost mt-2 h-7 px-2 text-xs"
+                  >
+                    {tp.clearColor}
+                  </button>
+                )}
+              </div>
             )}
-          </div>
+          </>
         )}
       </div>
       <PhotoPick images={images} value={row.imageId} onChange={(imageId) => onChange({ ...row, imageId })} />
@@ -222,11 +489,13 @@ function ExistingRow({ productId, variant, images }: { productId: string; varian
   const { t } = useI18n();
   const tp = t.admin.product;
   const [row, setRow] = useState<Row>(() => fromVariant(variant));
+  const [showSizes, setShowSizes] = useState(false);
   const update = useUpdateVariant(productId);
   const remove = useDeleteVariant(productId);
   const dirty = JSON.stringify(row) !== JSON.stringify(fromVariant(variant));
+
   return (
-    <li className="px-5 py-2.5 transition-colors hover:bg-ink/[0.035]">
+    <li className={`px-5 py-2.5 transition-colors hover:bg-ink/[0.035] ${row.isCustom ? "bg-blue/[0.03] dark:bg-pale/[0.04]" : ""}`}>
       <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[1.4fr_1fr_0.8fr_0.8fr_0.6fr_3.5rem_3.5rem_3.5rem_9rem]">
         <Fields row={row} onChange={setRow} images={images} />
         <div className="col-span-2 flex justify-end gap-2 sm:col-span-1">
@@ -244,7 +513,7 @@ function ExistingRow({ productId, variant, images }: { productId: string; varian
                   salePrice: row.sale ? toPiasters(row.sale) : null,
                   stock: Number(row.stock),
                   isActive: row.isActive,
-                  attributes: withSwatch(variant.attributes, row),
+                  attributes: withAttributes(variant.attributes, row),
                 },
               })
             }
@@ -262,26 +531,114 @@ function ExistingRow({ productId, variant, images }: { productId: string; varian
           </button>
         </div>
       </div>
+
+      {row.isCustom && (
+        <div className="mt-2">
+          <button
+            type="button"
+            onClick={() => setShowSizes((v) => !v)}
+            aria-expanded={showSizes}
+            className="inline-flex items-center gap-1.5 rounded-full border border-blue/25 bg-blue/[0.06] px-3 py-1 text-xs font-medium text-blue transition-colors hover:bg-blue/12 dark:border-pale/25 dark:bg-pale/10 dark:text-pale"
+          >
+            <SlidersHorizontal className="size-3" aria-hidden />
+            <span>{fmt(tp.customSizesCount, { count: row.customSizes.length })}</span>
+            <span className="text-[11px] opacity-75">
+              ({row.customSizes.map((s) => `${s.sizeCm}×${s.sizeCm}`).join(" · ")} cm)
+            </span>
+            <ChevronDown className={`size-3.5 transition-transform ${showSizes ? "rotate-180" : ""}`} aria-hidden />
+          </button>
+          {showSizes && (
+            <CustomSizesEditor
+              sizes={row.customSizes}
+              onChange={(customSizes) => setRow((prev) => ({ ...prev, customSizes }))}
+            />
+          )}
+        </div>
+      )}
+
       {(update.isError || remove.isError) && <p className="mt-1 text-xs text-[#d1342f]">{errorMessage(update.error ?? remove.error, t)}</p>}
     </li>
   );
 }
 
-export function VariantsEditor({ productId, variants, images }: { productId: string; variants: AdminVariant[]; images: AdminImage[] }) {
+function suggestCustomSku(defaultSku: string | null | undefined, variants: AdminVariant[]): string {
+  const existing = new Set(variants.map((v) => v.sku.trim().toUpperCase()));
+  const base = (defaultSku?.trim() || "ITEM").replace(/[^A-Za-z0-9-_]/g, "").slice(0, 48) || "ITEM";
+  let candidate = `${base}-CUSTOM`;
+  let n = 2;
+  while (existing.has(candidate.toUpperCase())) {
+    candidate = `${base}-CUSTOM-${n++}`;
+  }
+  return candidate;
+}
+
+export function VariantsEditor({
+  productId,
+  variants,
+  images,
+  defaultSku,
+  defaultPrice,
+}: {
+  productId: string;
+  variants: AdminVariant[];
+  images: AdminImage[];
+  defaultSku?: string | null;
+  defaultPrice?: number;
+}) {
   const { t } = useI18n();
   const tp = t.admin.product;
   const [draft, setDraft] = useState<Row>(EMPTY);
+  const [customDraft, setCustomDraft] = useState<Row | null>(null);
   const add = useAddVariant(productId);
+  const addCustom = useAddVariant(productId);
+
+  const hasCustom = variants.some((v) => isCustomVariant(v.attributes));
+
+  const openCustomDraft = () => {
+    const fallbackPrice = variants[0]?.price ?? defaultPrice ?? 0;
+    setCustomDraft({
+      name: "Customize",
+      nameAr: "تخصيص",
+      sku: suggestCustomSku(defaultSku, variants),
+      price: fallbackPrice > 0 ? toEgp(fallbackPrice) : "",
+      sale: "",
+      stock: "10",
+      isActive: true,
+      color: "",
+      imageId: "",
+      isCustom: true,
+      customSizes: defaultSizeDrafts(),
+    });
+  };
 
   return (
     <TableCard
       title={tp.variants}
       count={variants.length}
+      actions={
+        hasCustom ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-blue/25 bg-blue/10 px-3 py-1 text-xs font-medium text-blue dark:border-pale/25 dark:bg-pale/12 dark:text-pale">
+            <span aria-hidden className="size-3 rounded-full" style={{ background: CUSTOM_WHEEL_BG }} />
+            {tp.customizeEnabled}
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={openCustomDraft}
+            disabled={customDraft !== null}
+            className="ad-btn ad-btn-sm border-blue/30 text-blue hover:bg-blue/8 disabled:opacity-50 dark:border-pale/30 dark:text-pale"
+          >
+            <span aria-hidden className="size-3.5 rounded-full" style={{ background: CUSTOM_WHEEL_BG }} />
+            {tp.addCustomize}
+          </button>
+        )
+      }
       toolbar={
         <div className="space-y-0.5 text-xs text-muted">
           <p>{tp.variantsHint}</p>
           <p>{tp.colorHint}</p>
           <p>{images.length ? tp.photoHint : tp.needPhotos}</p>
+          <p>{tp.customizeHint}</p>
         </div>
       }
     >
@@ -296,12 +653,66 @@ export function VariantsEditor({ productId, variants, images }: { productId: str
         <span className="text-center">{tp.variantActive}</span>
         <span />
       </div>
-      {variants.length === 0 && <p className="px-5 py-6 text-center text-sm text-muted">{tp.noVariants}</p>}
+      {variants.length === 0 && !customDraft && <p className="px-5 py-6 text-center text-sm text-muted">{tp.noVariants}</p>}
       <ul className="divide-y divide-ink/8 dark:divide-white/6">
         {variants.map((v) => (
-          <ExistingRow key={`${v.id}-${v.price}-${v.stock}-${v.isActive}-${v.name}-${v.nameAr}-${v.sku}-${v.salePrice}-${colorOf(v.attributes)}-${imageIdOf(v.attributes)}`} productId={productId} variant={v} images={images} />
+          <ExistingRow
+            key={`${v.id}-${v.price}-${v.stock}-${v.isActive}-${v.name}-${v.nameAr}-${v.sku}-${v.salePrice}-${JSON.stringify(v.attributes ?? null)}`}
+            productId={productId}
+            variant={v}
+            images={images}
+          />
         ))}
       </ul>
+
+      {customDraft && (
+        <form
+          className="border-t border-blue/25 bg-blue/[0.04] px-5 py-4 dark:border-pale/20 dark:bg-pale/[0.05]"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!valid(customDraft)) return;
+            addCustom.mutate(
+              {
+                name: customDraft.name.trim(),
+                nameAr: customDraft.nameAr.trim() || null,
+                sku: customDraft.sku.trim(),
+                price: toPiasters(customDraft.price),
+                salePrice: customDraft.sale ? toPiasters(customDraft.sale) : undefined,
+                stock: Number(customDraft.stock),
+                isActive: customDraft.isActive,
+                attributes: withAttributes(null, customDraft) ?? undefined,
+              },
+              { onSuccess: () => setCustomDraft(null) },
+            );
+          }}
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue dark:text-pale">
+              <Sparkles className="size-3.5" aria-hidden />
+              {tp.addCustomize}
+            </span>
+            <button type="button" onClick={() => setCustomDraft(null)} className="ad-btn-ghost h-7 px-2 text-xs">
+              {tp.cancelCustomize}
+            </button>
+          </div>
+          <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[1.4fr_1fr_0.8fr_0.8fr_0.6fr_3.5rem_3.5rem_3.5rem_9rem]">
+            <Fields row={customDraft} onChange={setCustomDraft} images={images} />
+            <button
+              type="submit"
+              disabled={!valid(customDraft) || addCustom.isPending}
+              className="ad-btn-primary ad-btn-sm col-span-2 sm:col-span-1"
+            >
+              <Plus className="size-3.5" aria-hidden /> {tp.saveCustomize}
+            </button>
+          </div>
+          <CustomSizesEditor
+            sizes={customDraft.customSizes}
+            onChange={(customSizes) => setCustomDraft((prev) => (prev ? { ...prev, customSizes } : prev))}
+          />
+          {addCustom.isError && <p className="mt-2 text-xs text-[#d1342f]">{errorMessage(addCustom.error, t)}</p>}
+        </form>
+      )}
+
       <form
         className="border-t border-ink/10 bg-canvas/40 px-5 py-4 dark:border-white/8"
         onSubmit={(e) => {
@@ -316,7 +727,7 @@ export function VariantsEditor({ productId, variants, images }: { productId: str
               salePrice: draft.sale ? toPiasters(draft.sale) : undefined,
               stock: Number(draft.stock),
               isActive: draft.isActive,
-              attributes: withSwatch(null, draft) ?? undefined,
+              attributes: withAttributes(null, draft) ?? undefined,
             },
             { onSuccess: () => setDraft(EMPTY) },
           );

@@ -1,0 +1,156 @@
+/**
+ * Shared helpers for "Customize" product variants (customer-picked hex color +
+ * square dimensions in cm) across the Admin Dashboard, Storefront, Cart,
+ * Checkout, and Orders.
+ */
+
+export const MIN_CUSTOM_SIZE_CM = 5;
+export const MAX_CUSTOM_SIZE_CM = 200;
+export const MAX_CUSTOM_SIZES = 12;
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const SQUARE_SIZE = /^(\d{1,3})\s*[×xX]\s*(\d{1,3})\s*cm$/i;
+
+export interface CustomSizeOption {
+  /** Square side length in centimeters (width === height === sizeCm). */
+  sizeCm: number;
+  label: string;
+  labelAr?: string;
+  /** Scale cue (e.g. "~MacBook Air scale"). */
+  hint?: string;
+  hintAr?: string;
+  /** Optional per-size price in piasters; omitted uses the Customize variant price. */
+  price?: number;
+}
+
+export interface ParsedCustomChoice {
+  color: string;
+  sizeCm: number;
+  chartLabel?: string;
+}
+
+/**
+ * Default square dimensions scaled around a 13" MacBook Air (30.4 × 21.5 cm ~ 653 cm²)
+ * and progressively smaller squares.
+ */
+export const DEFAULT_CUSTOM_SIZES: readonly CustomSizeOption[] = [
+  { sizeCm: 15, label: "Mini", labelAr: "صغير جداً", hint: "Compact desk square", hintAr: "مربع مكتب صغير" },
+  { sizeCm: 20, label: "Small", labelAr: "صغير", hint: "Smaller than MacBook Air", hintAr: "أصغر من ماك بوك إير" },
+  { sizeCm: 25, label: "Medium", labelAr: "وسط", hint: "~MacBook Air scale", hintAr: "بحجم ماك بوك إير تقريباً" },
+  { sizeCm: 30, label: "Large", labelAr: "كبير", hint: '~MacBook 13" width', hintAr: "بعرض ماك بوك 13 بوصة" },
+];
+
+/** Curated studio quick-pick shades for customers customizing their piece. */
+export const CUSTOM_COLOR_PRESETS = [
+  { hex: "#111111", name: "Obsidian" },
+  { hex: "#f4f1ea", name: "Warm Ivory" },
+  { hex: "#1b44ff", name: "UNZUR Blue" },
+  { hex: "#c85a32", name: "Terracotta" },
+  { hex: "#d99b26", name: "Ochre" },
+  { hex: "#6b8e78", name: "Sage" },
+  { hex: "#1b4d3e", name: "Forest" },
+  { hex: "#e8a598", name: "Blush" },
+  { hex: "#7a1f3d", name: "Burgundy" },
+  { hex: "#4f6272", name: "Slate" },
+  { hex: "#8f7cc4", name: "Lavender" },
+  { hex: "#e05a47", name: "Coral" },
+] as const;
+
+/** Multi-spectrum conic gradient used for the Customize swatch circle. */
+export const CUSTOM_WHEEL_BG =
+  "conic-gradient(from 0deg, #ff3b30, #ff9500, #ffcc00, #34c759, #007aff, #af52de, #ff2d55, #ff3b30)";
+
+export function isCustomVariant(attributes: unknown): boolean {
+  return Boolean(attributes && typeof attributes === "object" && (attributes as Record<string, unknown>).custom === true);
+}
+
+/** Extracts validated square sizes from a Customize variant's attributes. */
+export function customSizesOf(attributes: unknown): CustomSizeOption[] {
+  if (!isCustomVariant(attributes)) return [];
+  const raw = (attributes as Record<string, unknown>).customSizes;
+  if (!Array.isArray(raw)) return DEFAULT_CUSTOM_SIZES.map((s) => ({ ...s }));
+
+  const seen = new Set<number>();
+  const out: CustomSizeOption[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const e = item as Record<string, unknown>;
+    const sizeCm = e.sizeCm;
+    const label = typeof e.label === "string" ? e.label.trim() : "";
+    if (
+      typeof sizeCm !== "number" ||
+      !Number.isInteger(sizeCm) ||
+      sizeCm < MIN_CUSTOM_SIZE_CM ||
+      sizeCm > MAX_CUSTOM_SIZE_CM ||
+      seen.has(sizeCm) ||
+      !label
+    ) {
+      continue;
+    }
+    seen.add(sizeCm);
+    const price = typeof e.price === "number" && Number.isInteger(e.price) && e.price >= 0 ? e.price : undefined;
+    out.push({
+      sizeCm,
+      label,
+      ...(typeof e.labelAr === "string" && e.labelAr.trim() ? { labelAr: e.labelAr.trim() } : {}),
+      ...(typeof e.hint === "string" && e.hint.trim() ? { hint: e.hint.trim() } : {}),
+      ...(typeof e.hintAr === "string" && e.hintAr.trim() ? { hintAr: e.hintAr.trim() } : {}),
+      ...(price !== undefined ? { price } : {}),
+    });
+  }
+  return out.length > 0 ? out : DEFAULT_CUSTOM_SIZES.map((s) => ({ ...s }));
+}
+
+/** Parses "#1b44ff · 25×25 cm" or "عربي · #1b44ff · 25×25 cm". */
+export function parseCustomChoice(choice: string | null | undefined): ParsedCustomChoice | null {
+  if (!choice) return null;
+  const parts = choice
+    .split("·")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length !== 2 && parts.length !== 3) return null;
+
+  const chartLabel = parts.length === 3 ? parts[0] : undefined;
+  const colorPart = parts.length === 3 ? parts[1] : parts[0];
+  const sizePart = parts.length === 3 ? parts[2] : parts[1];
+
+  if (!HEX_COLOR.test(colorPart)) return null;
+  const match = sizePart.match(SQUARE_SIZE);
+  if (!match) return null;
+  const w = Number(match[1]);
+  const h = Number(match[2]);
+  if (w !== h || w < MIN_CUSTOM_SIZE_CM || w > MAX_CUSTOM_SIZE_CM) return null;
+
+  return {
+    color: colorPart.toLowerCase(),
+    sizeCm: w,
+    ...(chartLabel ? { chartLabel } : {}),
+  };
+}
+
+/** Formats canonical choice sent to POST /cart/items. */
+export function formatCustomChoice(input: ParsedCustomChoice): string {
+  const color = input.color.trim().toLowerCase();
+  const base = `${color} · ${input.sizeCm}×${input.sizeCm} cm`;
+  return input.chartLabel ? `${input.chartLabel.trim()} · ${base}` : base;
+}
+
+/** All effective unit prices (in piasters) offered by a variant, including per-size custom overrides. */
+export function variantPrices(v: { price: number; salePrice: number | null; attributes?: unknown }): number[] {
+  const base = v.salePrice ?? v.price;
+  if (!isCustomVariant(v.attributes)) return [base];
+  const sizes = customSizesOf(v.attributes);
+  const prices = sizes.map((s) => s.price ?? base);
+  return prices.length > 0 ? prices : [base];
+}
+
+/** Keeps standard variants first and places Customize options right beside them at the end. */
+export function orderVariantsForDisplay<T extends { attributes?: unknown }>(variants: T[]): T[] {
+  const regular: T[] = [];
+  const custom: T[] = [];
+  for (const v of variants) {
+    if (isCustomVariant(v.attributes)) custom.push(v);
+    else regular.push(v);
+  }
+  return [...regular, ...custom];
+}

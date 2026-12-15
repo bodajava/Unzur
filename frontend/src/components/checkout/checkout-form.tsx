@@ -3,6 +3,7 @@
 import { useIsland } from "@/components/island/island-context";
 import Image from "next/image";
 import Link from "next/link";
+import { ChoiceBadge } from "@/components/product/choice-badge";
 import { useRouter } from "next/navigation";
 import { useId, useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n/client";
@@ -282,10 +283,10 @@ export function CheckoutForm() {
                 {line.product.name}
               </p>
               {(line.variant || line.choice) && (
-                <p className="mt-0.5 truncate text-[13px] text-muted">
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted">
                   {line.variant && <span lang={isFallback(lang, line.variant.nameAr) ? "en" : undefined}>{localized(lang, line.variant.name, line.variant.nameAr)}</span>}
-                  {line.variant && line.choice && " / "}
-                  {line.choice && <span dir="auto">{line.choice}</span>}
+                  {line.variant && line.choice && <span aria-hidden>/</span>}
+                  {line.choice && <ChoiceBadge choice={line.choice} />}
                 </p>
               )}
             </div>

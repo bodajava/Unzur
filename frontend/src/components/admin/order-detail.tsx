@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
+import { ChoiceBadge } from "@/components/product/choice-badge";
 import { useI18n } from "@/i18n/client";
 import { fmt, formatDateTime, formatPrice, localized } from "@/i18n/format";
 import { useAdminOrder, useRefundOrder, useSetOrderStatus } from "@/lib/admin/api";
@@ -90,7 +91,11 @@ export function OrderDetail({ id }: { id: string }) {
                   <span>
                     <span className="font-medium">{localized(lang, item.productName, item.productNameAr)}</span>
                     {item.variantName && <span className="text-muted"> · {localized(lang, item.variantName, item.variantNameAr)}</span>}
-                    {item.choice && <span className="font-semibold text-blue"> · <bdi>{item.choice}</bdi></span>}
+                    {item.choice && (
+                      <span className="font-semibold text-blue dark:text-pale">
+                        {" "}· <ChoiceBadge choice={item.choice} />
+                      </span>
+                    )}
                     <span className="text-muted"> × {item.quantity}</span>
                     <span className="block text-xs text-muted tabular-nums">{formatPrice(item.priceAtPurchase, lang)}</span>
                   </span>

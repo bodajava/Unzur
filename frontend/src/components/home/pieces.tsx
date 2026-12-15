@@ -15,6 +15,7 @@ import { fmt, formatPrice, isFallback, localized, plural } from "@/i18n/format";
 import { errorMessage } from "@/lib/api/errors";
 import type { ProductCard as Product } from "@/lib/api/types";
 import { colorOf } from "@/lib/colors";
+import { CUSTOM_WHEEL_BG, isCustomVariant, orderVariantsForDisplay, variantPrices } from "@/lib/custom-option";
 import { noSnippet } from "@/lib/seo";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -30,11 +31,11 @@ function initials(name: string) {
 }
 
 function cardPrice(product: Product) {
-  const versions = product.variants ?? [];
+  const versions = orderVariantsForDisplay(product.variants ?? []);
   if (!versions.length) {
     return { price: product.salePrice ?? product.basePrice, was: product.salePrice !== null ? product.basePrice : null, from: false };
   }
-  const prices = versions.map((v) => v.salePrice ?? v.price);
+  const prices = versions.flatMap(variantPrices);
   const min = Math.min(...prices);
   return { price: min, was: null, from: new Set(prices).size > 1 };
 }
@@ -334,7 +335,7 @@ export function Pieces({ products }: { products: Product[] }) {
 
   if (!product) return null;
 
-  const versions = product.variants ?? [];
+  const versions = orderVariantsForDisplay(product.variants ?? []);
   const productChart = product.sizeChart?.options.length ? product.sizeChart : null;
   const url = href(`/products/${product.slug}`);
   const short = localized("ar", product.shortDescription, product.shortDescriptionAr);
@@ -549,25 +550,40 @@ export function Pieces({ products }: { products: Product[] }) {
 
             {choosing && (
               <div role="group" aria-label={fmt(t.product.chooseFor, { name: product.name })} className="mt-3.5 flex flex-wrap gap-2">
-                {versions.map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    lang={isFallback(lang, v.nameAr) ? "en" : undefined}
-                    disabled={v.stock <= 0 || add.isPending}
-                    onClick={(e) => addLine(v.id, e.currentTarget)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink/20 bg-canvas/85 px-3 py-1.5 text-xs text-ink backdrop-blur-sm transition-colors hover:border-blue hover:bg-blue hover:text-haze disabled:pointer-events-none disabled:line-through disabled:opacity-40 dark:border-white/20 dark:bg-white/[0.06]"
-                  >
-                    {colorOf(v.attributes) && (
-                      <span
-                        aria-hidden="true"
-                        className="size-3 rounded-full border border-current/30"
-                        style={{ backgroundColor: colorOf(v.attributes) }}
-                      />
-                    )}
-                    {localized(lang, v.name, v.nameAr)}
-                  </button>
-                ))}
+                {versions.map((v) =>
+                  isCustomVariant(v.attributes) ? (
+                    <Link
+                      key={v.id}
+                      href={`${url}?customize=1`}
+                      lang={isFallback(lang, v.nameAr) ? "en" : undefined}
+                      aria-disabled={v.stock <= 0}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-blue/40 bg-blue/[0.08] px-3 py-1.5 text-xs font-medium text-blue backdrop-blur-sm transition-colors hover:border-blue hover:bg-blue hover:text-haze dark:border-pale/35 dark:bg-pale/10 dark:text-pale dark:hover:bg-pale dark:hover:text-night ${
+                        v.stock <= 0 ? "pointer-events-none line-through opacity-40" : ""
+                      }`}
+                    >
+                      <span aria-hidden="true" className="size-3 rounded-full" style={{ background: CUSTOM_WHEEL_BG }} />
+                      {localized(lang, v.name, v.nameAr)}
+                    </Link>
+                  ) : (
+                    <button
+                      key={v.id}
+                      type="button"
+                      lang={isFallback(lang, v.nameAr) ? "en" : undefined}
+                      disabled={v.stock <= 0 || add.isPending}
+                      onClick={(e) => addLine(v.id, e.currentTarget)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink/20 bg-canvas/85 px-3 py-1.5 text-xs text-ink backdrop-blur-sm transition-colors hover:border-blue hover:bg-blue hover:text-haze disabled:pointer-events-none disabled:line-through disabled:opacity-40 dark:border-white/20 dark:bg-white/[0.06]"
+                    >
+                      {colorOf(v.attributes) && (
+                        <span
+                          aria-hidden="true"
+                          className="size-3 rounded-full border border-current/30"
+                          style={{ backgroundColor: colorOf(v.attributes) }}
+                        />
+                      )}
+                      {localized(lang, v.name, v.nameAr)}
+                    </button>
+                  ),
+                )}
               </div>
             )}
 

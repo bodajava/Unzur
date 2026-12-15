@@ -512,7 +512,13 @@ export function ProductForm({
 
       {product && !readOnly && (
         <div className="mt-6">
-          <VariantsEditor productId={product.id} variants={product.variants} images={product.images} />
+          <VariantsEditor
+            productId={product.id}
+            variants={product.variants}
+            images={product.images}
+            defaultSku={product.sku}
+            defaultPrice={product.basePrice}
+          />
           <div className="mt-6">
             <SizeChartEditor productId={product.id} chart={product.sizeChart ?? null} />
           </div>

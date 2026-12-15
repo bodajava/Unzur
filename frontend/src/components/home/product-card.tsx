@@ -6,6 +6,7 @@ import { useI18n } from "@/i18n/client";
 import { fmt, formatPrice, isFallback, localized, plural } from "@/i18n/format";
 import { Stars } from "@/components/product/review-section";
 import type { ProductCard as Product } from "@/lib/api/types";
+import { variantPrices } from "@/lib/custom-option";
 import { noSnippet } from "@/lib/seo";
 import { QuickAdd } from "./quick-add";
 
@@ -24,7 +25,7 @@ function cardPrice(product: Product) {
   if (!versions.length) {
     return { price: product.salePrice ?? product.basePrice, was: product.salePrice !== null ? product.basePrice : null, from: false };
   }
-  const prices = versions.map((v) => v.salePrice ?? v.price);
+  const prices = versions.flatMap(variantPrices);
   const min = Math.min(...prices);
   return { price: min, was: null, from: new Set(prices).size > 1 };
 }

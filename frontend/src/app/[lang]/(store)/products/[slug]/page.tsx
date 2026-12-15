@@ -7,6 +7,7 @@ import { Gallery } from "@/components/product/gallery";
 import { PurchasePanel } from "@/components/product/purchase-panel";
 import { ProductSelection } from "@/components/product/selection";
 import { imageIdOf } from "@/lib/colors";
+import { isCustomVariant, variantPrices } from "@/lib/custom-option";
 import { RecentlyViewed } from "@/components/product/recently-viewed";
 import { ReviewSection } from "@/components/product/review-section";
 import { TrackView } from "@/components/product/track-view";
@@ -82,7 +83,7 @@ function productJsonLd(product: ProductDetail, reviews: ReviewPage | null, url: 
   const inStock = product.variants.length ? product.variants.some((v) => v.stock > 0) : product.stock > 0;
   const availability = `https://schema.org/${inStock ? "InStock" : "OutOfStock"}`;
   const prices = product.variants.length
-    ? product.variants.map((v) => v.salePrice ?? v.price)
+    ? product.variants.flatMap(variantPrices)
     : [product.salePrice ?? product.basePrice];
   const rating = reviews?.ratingSummary;
   // Delivery and returns for Google's merchant listings (same values as Merchant Center).
@@ -184,9 +185,17 @@ async function ProductView({ lang, t, params }: { lang: Locale; t: Dictionary; p
         ]}
       />
 
-      {/* The version shown first (first in stock) opens the gallery on its own photo. */}
+      {/* The version shown first (first standard in stock) opens the gallery on its own photo. */}
       <ProductSelection
-        initialImageId={imageIdOf((product.variants.find((v) => v.stock > 0) ?? product.variants[0])?.attributes) || null}
+        initialImageId={
+          imageIdOf(
+            (
+              product.variants.find((v) => !isCustomVariant(v.attributes) && v.stock > 0) ??
+              product.variants.find((v) => v.stock > 0) ??
+              product.variants[0]
+            )?.attributes,
+          ) || null
+        }
       >
       <div className="mt-6 grid gap-10 lg:mt-10 lg:grid-cols-12 lg:gap-14">
         <div className="lg:col-span-6">

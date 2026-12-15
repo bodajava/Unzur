@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { useIsland } from "@/components/island/island-context";
 import { PushToggle } from "@/components/notifications/push-toggle";
+import { ChoiceBadge } from "@/components/product/choice-badge";
 import { AnimatedTicket } from "@/components/ui/ticket-confirmation-card";
 import { useI18n } from "@/i18n/client";
 import { formatDate, formatPrice, isFallback, localized } from "@/i18n/format";
@@ -161,7 +162,11 @@ function OrderDetails({ order, contact, justPlaced, paymobSuccess }: { order: Or
                       {" "}· {localized(lang, item.variantName, item.variantNameAr)}
                     </span>
                   )}
-                  {item.choice && <span className="text-muted"> · <bdi>{item.choice}</bdi></span>}
+                  {item.choice && (
+                    <span className="text-muted">
+                      {" "}· <ChoiceBadge choice={item.choice} />
+                    </span>
+                  )}
                   <span className="text-muted"> × {item.quantity}</span>
                 </span>
                 <span className="tabular-nums">{formatPrice(item.priceAtPurchase * item.quantity, lang)}</span>
