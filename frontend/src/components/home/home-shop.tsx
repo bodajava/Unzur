@@ -26,7 +26,7 @@ export function HomeShop({
     <section
       id="home-shop"
       aria-labelledby="home-shop-title"
-      className={`relative z-10 bg-page px-6 py-20 sm:px-10 lg:px-14 lg:py-28 ${pullUp ? "motion-safe:-mt-[30svh]" : "border-t border-ink/10"}`}
+      className={`relative px-6 py-20 sm:px-10 lg:px-14 lg:py-28 ${pullUp ? "" : "border-t border-ink/10"}`}
     >
       <div className="mx-auto max-w-[90rem]">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">

@@ -366,7 +366,7 @@ export function Pieces({ products }: { products: Product[] }) {
       id="pieces"
       aria-roledescription="carousel"
       aria-labelledby="pieces-title"
-      className="relative z-10 w-full bg-canvas px-4 pt-6 pb-10 motion-safe:-mt-[30svh] sm:px-8 sm:pt-8 sm:pb-12 lg:px-14 lg:pt-10 lg:pb-14 dark:bg-page"
+      className="relative w-full px-4 pt-6 pb-10 sm:px-8 sm:pt-8 sm:pb-12 lg:px-14 lg:pt-10 lg:pb-14"
     >
       {choice.sheet}
 

@@ -178,7 +178,7 @@ export function PrizeWheel() {
             aria-labelledby={`${uid}-title`}
             tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[92svh] w-full max-w-md overflow-y-auto rounded-3xl bg-page p-6 text-ink shadow-2xl focus:outline-none sm:p-8 dark:bg-[#0b0d1f] dark:ring-1 dark:ring-white/10"
+            className="relative max-h-[92svh] w-full max-w-md overflow-y-auto rounded-3xl bg-canvas p-6 text-ink shadow-2xl focus:outline-none sm:p-8 dark:bg-[#0b0d1f] dark:ring-1 dark:ring-white/10"
           >
             <button type="button" onClick={close} aria-label={tw.close} className="absolute top-4 text-xl text-muted hover:text-ink ltr:right-5 rtl:left-5">
               ×

@@ -1,3 +1,4 @@
+import { FloatingGrids } from "@/components/layout/floating-grids";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { getDictionary, getLang } from "@/i18n/server";
@@ -15,6 +16,7 @@ export default async function StoreLayout({ children }: LayoutProps<"/[lang]">) 
   return (
     <>
       <ForceLight />
+      <FloatingGrids mode="global" />
       <SiteHeader categories={categories} marquee={marquee} />
       <main id="main">{children}</main>
       <SiteFooter />
