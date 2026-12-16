@@ -183,7 +183,7 @@ export function PurchasePanel({ product }: { product: ProductDetail }) {
     const variantPhotoUrl = variantPhoto ? product.images.find((i) => i.id === variantPhoto)?.url : undefined;
     const onScreen = visibleElement("[data-fly-source]");
     const displayLabel = isCustom && selectedSize
-      ? `${localized(lang, selectedGlass.name, selectedGlass.nameAr)} (${selectedGlass.code}) · ${selectedSize.widthCm}×${selectedSize.heightCm} cm`
+      ? `${selectedGlass.name} · ${selectedSize.widthCm}×${selectedSize.heightCm} cm`
       : resolvedChoice;
     run(
       { productId: product.id, variantId: variant?.id, quantity: qty, ...(resolvedChoice ? { choice: resolvedChoice } : {}) },
@@ -336,40 +336,36 @@ export function PurchasePanel({ product }: { product: ProductDetail }) {
           </div>
 
           <div className="space-y-6 p-5">
-            {/* 01 · The 8 Kazaloon Crystal Stained Glass Colors */}
+            {/* 01 · The 8 UNZUR Stained Glass Colors */}
             <fieldset>
               <div className="flex items-center justify-between gap-2">
                 <legend id={colorGroupId} className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-ink uppercase">
                   <span className="font-mono text-[10px] text-blue dark:text-pale">01</span>
                   <span>{tc.colorLabel}</span>
                 </legend>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/12 bg-canvas px-2.5 py-1 text-xs font-medium dark:border-white/12">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/12 bg-canvas px-2.5 py-1 text-[11px] font-semibold tracking-wide dark:border-white/12">
                   <span
                     aria-hidden
                     className={`size-3 rounded-[3px] ${isLight(customColor) ? "border border-ink/25" : ""}`}
                     style={{ backgroundColor: customColor }}
                   />
-                  <span>{selectedGlassName}</span>
-                  <span dir="ltr" className="font-mono text-[10px] text-muted">
-                    {selectedGlass.code}
-                  </span>
+                  <span lang="en">{selectedGlassName}</span>
                 </span>
               </div>
 
-              <div role="radiogroup" aria-labelledby={colorGroupId} className="mt-3.5 grid grid-cols-4 gap-2.5">
+              <div role="radiogroup" aria-labelledby={colorGroupId} className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {CUSTOM_COLOR_PRESETS.map((preset) => {
                   const active = customColor === preset.hex;
-                  const glassName = localized(lang, preset.name, preset.nameAr);
                   return (
                     <button
                       key={preset.code}
                       type="button"
                       role="radio"
                       aria-checked={active}
-                      aria-label={`${glassName} (${preset.code})`}
-                      title={`${glassName} · ${preset.code}`}
+                      aria-label={preset.name}
+                      title={preset.name}
                       onClick={() => setCustomColor(preset.hex)}
-                      className={`group relative flex cursor-pointer flex-col items-center rounded-xl border p-2 text-center transition-all duration-200 ${
+                      className={`group relative flex cursor-pointer flex-col items-center rounded-xl border px-2 py-2.5 text-center transition-all duration-200 ${
                         active
                           ? "border-blue bg-canvas shadow-[0_10px_24px_-14px_rgba(27,68,255,0.55)] ring-1 ring-blue dark:border-pale dark:ring-pale"
                           : "border-ink/10 bg-canvas/55 hover:border-ink/30 hover:bg-canvas dark:border-white/10"
@@ -378,26 +374,26 @@ export function PurchasePanel({ product }: { product: ProductDetail }) {
                       {/* Glossy crystal stained-glass tile */}
                       <span
                         aria-hidden
-                        className={`relative grid aspect-square w-full max-w-[3.1rem] place-items-center rounded-[8px] shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-2px_4px_rgba(0,0,0,0.18)] transition-transform duration-200 group-hover:scale-[1.04] ${
-                          isLight(preset.hex) ? "border border-ink/20" : "border border-black/15"
+                        className={`relative grid aspect-square w-full max-w-[3.25rem] place-items-center rounded-[9px] shadow-[inset_0_2px_2px_rgba(255,255,255,0.7),inset_0_-3px_5px_rgba(0,0,0,0.18),0_4px_10px_-4px_rgba(0,0,0,0.2)] transition-transform duration-200 group-hover:scale-[1.05] ${
+                          isLight(preset.hex) ? "border border-ink/18" : "border border-black/15"
                         }`}
                         style={{
                           backgroundColor: preset.hex,
                           backgroundImage:
-                            "linear-gradient(135deg, rgba(255,255,255,0.44) 0%, rgba(255,255,255,0.06) 46%, rgba(0,0,0,0.14) 100%)",
+                            "linear-gradient(135deg, rgba(255,255,255,0.48) 0%, rgba(255,255,255,0.06) 46%, rgba(0,0,0,0.14) 100%)",
                         }}
                       >
                         {active && (
-                          <span className="grid size-5 place-items-center rounded-full bg-canvas/90 text-blue shadow-sm dark:bg-night/90 dark:text-pale">
+                          <span className="grid size-5 place-items-center rounded-full bg-canvas/92 text-blue shadow-sm dark:bg-night/92 dark:text-pale">
                             <Check className="size-3" strokeWidth={3} />
                           </span>
                         )}
                       </span>
-                      <span className="mt-1.5 line-clamp-1 text-[11px] font-medium text-ink">
-                        {glassName}
-                      </span>
-                      <span dir="ltr" className="font-mono text-[9.5px] leading-tight text-muted">
-                        {preset.code}
+                      <span
+                        lang="en"
+                        className="mt-2 text-[10px] leading-tight font-bold tracking-[0.04em] text-ink uppercase"
+                      >
+                        {preset.name}
                       </span>
                     </button>
                   );
@@ -516,11 +512,8 @@ export function PurchasePanel({ product }: { product: ProductDetail }) {
                 } ${isLight(customColor) ? "border border-ink/30" : ""}`}
                 style={{ backgroundColor: customColor }}
               />
-              <span>
-                {selectedGlassName}{" "}
-                <span dir="ltr" className="font-mono text-[11px] font-normal text-muted">
-                  ({selectedGlass.code})
-                </span>
+              <span lang="en" className="tracking-wide uppercase">
+                {selectedGlassName}
               </span>
               <span aria-hidden className="text-ink/30">
                 ·

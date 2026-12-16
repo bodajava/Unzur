@@ -49,30 +49,45 @@ export const DEFAULT_CUSTOM_SIZES: readonly CustomSizeOption[] = [
 ];
 
 /**
- * The 8 selected Kazaloon Crystal Stained Glass shades available for custom UNZUR pieces.
- * Hex values are sampled directly from the physical glass chart tiles.
+ * The 8 UNZUR Crystal Stained Glass shades available for custom pieces.
+ * Hex values are sampled directly from the studio glass tiles.
  */
 export const CUSTOM_COLOR_PRESETS: readonly CustomGlassColor[] = [
-  { code: "HPF041", hex: "#e6b1a5", name: "Blush Pink", nameAr: "وردي ناعم" },
-  { code: "HPF029", hex: "#dc750e", name: "Tangerine Orange", nameAr: "برتقالي" },
-  { code: "HPA022", hex: "#eacf0c", name: "Sunshine Yellow", nameAr: "أصفر" },
-  { code: "HP9202 F015", hex: "#78a32a", name: "Leaf Green", nameAr: "أخضر" },
-  { code: "HPF054", hex: "#259084", name: "Turquoise Teal", nameAr: "تركواز" },
-  { code: "HP7503", hex: "#d6a74e", name: "Honey Gold", nameAr: "عسلي ذهبي" },
-  { code: "HP1086", hex: "#021298", name: "Cobalt Blue", nameAr: "أزرق ملكي" },
-  { code: "287-1", hex: "#6babb8", name: "Sky Blue", nameAr: "لبني سماوي" },
+  { code: "HPF041", hex: "#f2bfa9", name: "PINKY WINKY", nameAr: "PINKY WINKY" },
+  { code: "HPF029", hex: "#fa7101", name: "MANGO TANGO", nameAr: "MANGO TANGO" },
+  { code: "HPA022", hex: "#fbdf05", name: "LEMON SQUEEZY", nameAr: "LEMON SQUEEZY" },
+  { code: "HP9202 F015", hex: "#7abb01", name: "LIMEY SLIMEY", nameAr: "LIMEY SLIMEY" },
+  { code: "HPF054", hex: "#02ab9b", name: "MINTY FRESH", nameAr: "MINTY FRESH" },
+  { code: "HP7503", hex: "#eab44a", name: "HONEY BUNNY", nameAr: "HONEY BUNNY" },
+  { code: "HP1086", hex: "#0003c5", name: "SEA OCEAN", nameAr: "SEA OCEAN" },
+  { code: "287-1", hex: "#81d5e6", name: "SKY HIGH", nameAr: "SKY HIGH" },
 ];
+
+/** Earlier photo-sampled hexes mapped back to the same 8 shades for backward compatibility. */
+const LEGACY_HEX_TO_CODE: Record<string, string> = {
+  "#e6b1a5": "HPF041",
+  "#dc750e": "HPF029",
+  "#eacf0c": "HPA022",
+  "#78a32a": "HP9202 F015",
+  "#259084": "HPF054",
+  "#d6a74e": "HP7503",
+  "#021298": "HP1086",
+  "#6babb8": "287-1",
+};
 
 /** Multi-spectrum conic gradient used for the Customize swatch circle. */
 export const CUSTOM_WHEEL_BG =
-  "conic-gradient(from 0deg, #e6b1a5, #dc750e, #eacf0c, #78a32a, #259084, #6babb8, #021298, #d6a74e, #e6b1a5)";
+  "conic-gradient(from 0deg, #f2bfa9, #fa7101, #fbdf05, #7abb01, #02ab9b, #81d5e6, #0003c5, #eab44a, #f2bfa9)";
 
 export const customSizeKey = (s: Pick<CustomSizeOption, "widthCm" | "heightCm">) => `${s.widthCm}x${s.heightCm}`;
 
-/** Looks up one of the 8 Kazaloon stained glass presets by its hex code. */
+/** Looks up one of the 8 UNZUR stained glass presets by its hex code. */
 export function findGlassColor(hex: string): CustomGlassColor | undefined {
   const lower = hex.trim().toLowerCase();
-  return CUSTOM_COLOR_PRESETS.find((c) => c.hex === lower);
+  const exact = CUSTOM_COLOR_PRESETS.find((c) => c.hex === lower);
+  if (exact) return exact;
+  const legacyCode = LEGACY_HEX_TO_CODE[lower];
+  return legacyCode ? CUSTOM_COLOR_PRESETS.find((c) => c.code === legacyCode) : undefined;
 }
 
 function isValidCm(value: unknown): value is number {

@@ -1,17 +1,14 @@
 "use client";
 
-import { useI18n } from "@/i18n/client";
-import { localized } from "@/i18n/format";
 import { isLight } from "@/lib/colors";
 import { findGlassColor, parseCustomChoice } from "@/lib/custom-option";
 
 /**
  * Renders a cart or order line's `choice`.
- * Custom choices ("#259084 · 14×10 cm") display a live colored glass swatch,
- * Kazaloon glass name + code (when matched) or hex, and dimensions.
+ * Custom choices ("#02ab9b · 14×10 cm") display a live colored glass swatch,
+ * the UNZUR color name (e.g. MINTY FRESH) or hex fallback, and dimensions.
  */
 export function ChoiceBadge({ choice, className = "" }: { choice: string; className?: string }) {
-  const { lang } = useI18n();
   const custom = parseCustomChoice(choice);
   if (!custom) {
     return (
@@ -41,11 +38,8 @@ export function ChoiceBadge({ choice, className = "" }: { choice: string; classN
         style={{ backgroundColor: custom.color }}
       />
       {glass ? (
-        <span>
-          <bdi>{localized(lang, glass.name, glass.nameAr)}</bdi>{" "}
-          <span dir="ltr" className="font-mono text-[0.88em] opacity-75">
-            ({glass.code})
-          </span>
+        <span lang="en" className="font-medium tracking-wide uppercase">
+          {glass.name}
         </span>
       ) : (
         <span dir="ltr" className="font-mono text-[0.92em] uppercase">
