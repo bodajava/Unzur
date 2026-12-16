@@ -1,12 +1,17 @@
+"use client";
+
+import { useI18n } from "@/i18n/client";
+import { localized } from "@/i18n/format";
 import { isLight } from "@/lib/colors";
-import { parseCustomChoice } from "@/lib/custom-option";
+import { findGlassColor, parseCustomChoice } from "@/lib/custom-option";
 
 /**
  * Renders a cart or order line's `choice`.
- * Custom choices ("#1b44ff · 14×10 cm") display a live colored swatch,
- * hex code, and dimensions; standard size-chart choices render as text.
+ * Custom choices ("#259084 · 14×10 cm") display a live colored glass swatch,
+ * Kazaloon glass name + code (when matched) or hex, and dimensions.
  */
 export function ChoiceBadge({ choice, className = "" }: { choice: string; className?: string }) {
+  const { lang } = useI18n();
   const custom = parseCustomChoice(choice);
   if (!custom) {
     return (
@@ -15,6 +20,7 @@ export function ChoiceBadge({ choice, className = "" }: { choice: string; classN
       </span>
     );
   }
+  const glass = findGlassColor(custom.color);
   const isWide = custom.widthCm > custom.heightCm;
   const isTall = custom.heightCm > custom.widthCm;
   return (
@@ -34,9 +40,18 @@ export function ChoiceBadge({ choice, className = "" }: { choice: string; classN
         } ${isLight(custom.color) ? "border border-ink/30" : "ring-1 ring-ink/15"}`}
         style={{ backgroundColor: custom.color }}
       />
-      <span dir="ltr" className="font-mono text-[0.92em] uppercase">
-        {custom.color}
-      </span>
+      {glass ? (
+        <span>
+          <bdi>{localized(lang, glass.name, glass.nameAr)}</bdi>{" "}
+          <span dir="ltr" className="font-mono text-[0.88em] opacity-75">
+            ({glass.code})
+          </span>
+        </span>
+      ) : (
+        <span dir="ltr" className="font-mono text-[0.92em] uppercase">
+          {custom.color}
+        </span>
+      )}
       <span aria-hidden className="opacity-45">
         ·
       </span>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Check, Pipette } from "lucide-react";
+import { Check } from "lucide-react";
 import { useFlyingAdd } from "@/components/cart/use-flying-add";
 import { useIsland } from "@/components/island/island-context";
 import { useI18n } from "@/i18n/client";
@@ -15,6 +15,7 @@ import {
   CUSTOM_WHEEL_BG,
   customSizeKey,
   customSizesOf,
+  findGlassColor,
   formatCustomChoice,
   isCustomVariant,
   orderVariantsForDisplay,
@@ -24,7 +25,6 @@ import { preloadChoices, useChoiceSheet } from "./choice-sheet";
 import { useProductSelection } from "./selection";
 
 const MAX_PER_LINE = 100;
-const HEX_RE = /^#[0-9a-f]{6}$/i;
 const noopSubscribe = () => () => {};
 const hasCustomizeQuery = () =>
   typeof window !== "undefined" && new URLSearchParams(window.location.search).get("customize") === "1";
@@ -72,14 +72,13 @@ function NotifyMe({ productId, variantId }: { productId: string; variantId?: str
   );
 }
 
-/** Price, version, Customize studio (color + dimensions), quantity and "Add to cart". */
+/** Price, version, Customize studio (8 Kazaloon glass colors + dimensions), quantity and "Add to cart". */
 export function PurchasePanel({ product }: { product: ProductDetail }) {
   const { lang, t } = useI18n();
   const { add, run } = useFlyingAdd();
   const groupId = useId();
   const colorGroupId = useId();
   const sizeGroupId = useId();
-  const hexInputId = useId();
   const addButton = useRef<HTMLButtonElement>(null);
 
   const variants = useMemo(() => orderVariantsForDisplay(product.variants), [product.variants]);
@@ -102,9 +101,9 @@ export function PurchasePanel({ product }: { product: ProductDetail }) {
   const isCustom = Boolean(variant && isCustomVariant(variant.attributes));
   const customSizes = useMemo(() => (variant ? customSizesOf(variant.attributes) : []), [variant]);
 
-  const [customColor, setCustomColor] = useState("#1b44ff");
-  const [hexDraft, setHexDraft] = useState("#1B44FF");
+  const [customColor, setCustomColor] = useState<string>(CUSTOM_COLOR_PRESETS[0].hex);
   const [pickedSizeKey, setPickedSizeKey] = useState<string | null>(null);
+  const selectedGlass = findGlassColor(customColor) ?? CUSTOM_COLOR_PRESETS[0];
 
   // Pick a balanced default size (prefer 14×10 medium or middle size).
   const selectedSize = useMemo(() => {
@@ -142,25 +141,12 @@ export function PurchasePanel({ product }: { product: ProductDetail }) {
 
   const choose = (id: string) => {
     setPickedVariantId(id);
-    // Its own photo, if it has one; otherwise the gallery stays where it is.
+    // Switch the gallery immediately to the chosen version's photo (including Customize's photo from Dashboard),
+    // or return cleanly to the main photo if that version uses the default cover photo.
     const photo = imageIdOf(variants.find((v) => v.id === id)?.attributes);
-    if (photo) setImageId(photo);
+    setImageId(photo || null);
     setQty(1);
     add.reset();
-  };
-
-  const pickColor = (hex: string) => {
-    const lower = hex.toLowerCase();
-    setCustomColor(lower);
-    setHexDraft(lower.toUpperCase());
-  };
-
-  const onHexChange = (raw: string) => {
-    const cleaned = raw.trim().startsWith("#") ? raw.trim() : `#${raw.trim()}`;
-    setHexDraft(cleaned.toUpperCase().slice(0, 7));
-    if (HEX_RE.test(cleaned)) {
-      setCustomColor(cleaned.toLowerCase());
-    }
   };
 
   // With a size chart, "Add to cart" first asks which one (e.g. Arabic or English); the picked photo flies to the cart.
@@ -193,11 +179,15 @@ export function PurchasePanel({ product }: { product: ProductDetail }) {
     add.reset();
     if (chart) return choice.ask(addButton.current);
     const resolvedChoice = buildChoice();
-    // Otherwise the product photo on screen takes off (or the button, when the gallery is scrolled away).
+    const variantPhoto = imageIdOf(variant?.attributes);
+    const variantPhotoUrl = variantPhoto ? product.images.find((i) => i.id === variantPhoto)?.url : undefined;
     const onScreen = visibleElement("[data-fly-source]");
+    const displayLabel = isCustom && selectedSize
+      ? `${localized(lang, selectedGlass.name, selectedGlass.nameAr)} (${selectedGlass.code}) · ${selectedSize.widthCm}×${selectedSize.heightCm} cm`
+      : resolvedChoice;
     run(
       { productId: product.id, variantId: variant?.id, quantity: qty, ...(resolvedChoice ? { choice: resolvedChoice } : {}) },
-      { from: onScreen ?? addButton.current, image: onScreen ? undefined : product.images[0]?.url, name: lineName(resolvedChoice) },
+      { from: onScreen ?? addButton.current, image: onScreen ? undefined : (variantPhotoUrl ?? product.images[0]?.url), name: lineName(displayLabel) },
     );
   };
 
@@ -209,6 +199,7 @@ export function PurchasePanel({ product }: { product: ProductDetail }) {
     isCustom && new Set(customSizes.map((s) => s.price ?? (variant ? (variant.salePrice ?? variant.price) : price))).size > 1;
   const tc = t.productPage.custom;
   const sizeCols = customSizes.length === 3 ? "grid-cols-3" : customSizes.length === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3";
+  const selectedGlassName = localized(lang, selectedGlass.name, selectedGlass.nameAr);
 
   return (
     <div>
@@ -335,19 +326,17 @@ export function PurchasePanel({ product }: { product: ProductDetail }) {
               </div>
               <span
                 aria-hidden
-                className="grid size-9 shrink-0 place-items-center rounded-full shadow-sm ring-1 ring-ink/15"
-                style={{ background: CUSTOM_WHEEL_BG }}
-              >
-                <span
-                  className="size-5 rounded-full border-2 border-canvas transition-colors duration-200"
-                  style={{ backgroundColor: customColor }}
-                />
-              </span>
+                className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/40 shadow-sm ring-1 ring-ink/15 transition-colors duration-200"
+                style={{
+                  backgroundColor: customColor,
+                  backgroundImage: "linear-gradient(135deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0) 52%, rgba(0,0,0,0.14) 100%)",
+                }}
+              />
             </div>
           </div>
 
           <div className="space-y-6 p-5">
-            {/* 01 · Custom Color Picker */}
+            {/* 01 · The 8 Kazaloon Crystal Stained Glass Colors */}
             <fieldset>
               <div className="flex items-center justify-between gap-2">
                 <legend id={colorGroupId} className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-ink uppercase">
@@ -357,89 +346,62 @@ export function PurchasePanel({ product }: { product: ProductDetail }) {
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/12 bg-canvas px-2.5 py-1 text-xs font-medium dark:border-white/12">
                   <span
                     aria-hidden
-                    className={`size-3 rounded-full ${isLight(customColor) ? "border border-ink/25" : ""}`}
+                    className={`size-3 rounded-[3px] ${isLight(customColor) ? "border border-ink/25" : ""}`}
                     style={{ backgroundColor: customColor }}
                   />
-                  <span dir="ltr" className="font-mono text-[11px] uppercase">
-                    {customColor}
+                  <span>{selectedGlassName}</span>
+                  <span dir="ltr" className="font-mono text-[10px] text-muted">
+                    {selectedGlass.code}
                   </span>
                 </span>
               </div>
 
-              <div role="radiogroup" aria-labelledby={colorGroupId} className="mt-3.5 grid grid-cols-6 gap-2.5 sm:grid-cols-12">
+              <div role="radiogroup" aria-labelledby={colorGroupId} className="mt-3.5 grid grid-cols-4 gap-2.5">
                 {CUSTOM_COLOR_PRESETS.map((preset) => {
                   const active = customColor === preset.hex;
+                  const glassName = localized(lang, preset.name, preset.nameAr);
                   return (
                     <button
-                      key={preset.hex}
+                      key={preset.code}
                       type="button"
                       role="radio"
                       aria-checked={active}
-                      aria-label={`${preset.name} (${preset.hex})`}
-                      title={preset.name}
-                      onClick={() => pickColor(preset.hex)}
-                      className={`relative grid aspect-square w-full max-w-8 cursor-pointer place-items-center rounded-full transition-transform hover:scale-110 ${
-                        active ? "scale-105 ring-2 ring-blue ring-offset-2 ring-offset-panel dark:ring-pale" : ""
-                      } ${isLight(preset.hex) ? "border border-ink/25" : "border border-ink/12"}`}
-                      style={{ backgroundColor: preset.hex }}
+                      aria-label={`${glassName} (${preset.code})`}
+                      title={`${glassName} · ${preset.code}`}
+                      onClick={() => setCustomColor(preset.hex)}
+                      className={`group relative flex cursor-pointer flex-col items-center rounded-xl border p-2 text-center transition-all duration-200 ${
+                        active
+                          ? "border-blue bg-canvas shadow-[0_10px_24px_-14px_rgba(27,68,255,0.55)] ring-1 ring-blue dark:border-pale dark:ring-pale"
+                          : "border-ink/10 bg-canvas/55 hover:border-ink/30 hover:bg-canvas dark:border-white/10"
+                      }`}
                     >
-                      {active && (
-                        <Check
-                          className={`size-3.5 ${isLight(preset.hex) ? "text-ink" : "text-white"}`}
-                          strokeWidth={2.75}
-                          aria-hidden
-                        />
-                      )}
+                      {/* Glossy crystal stained-glass tile */}
+                      <span
+                        aria-hidden
+                        className={`relative grid aspect-square w-full max-w-[3.1rem] place-items-center rounded-[8px] shadow-[inset_0_1px_1px_rgba(255,255,255,0.65),inset_0_-2px_4px_rgba(0,0,0,0.18)] transition-transform duration-200 group-hover:scale-[1.04] ${
+                          isLight(preset.hex) ? "border border-ink/20" : "border border-black/15"
+                        }`}
+                        style={{
+                          backgroundColor: preset.hex,
+                          backgroundImage:
+                            "linear-gradient(135deg, rgba(255,255,255,0.44) 0%, rgba(255,255,255,0.06) 46%, rgba(0,0,0,0.14) 100%)",
+                        }}
+                      >
+                        {active && (
+                          <span className="grid size-5 place-items-center rounded-full bg-canvas/90 text-blue shadow-sm dark:bg-night/90 dark:text-pale">
+                            <Check className="size-3" strokeWidth={3} />
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-1.5 line-clamp-1 text-[11px] font-medium text-ink">
+                        {glassName}
+                      </span>
+                      <span dir="ltr" className="font-mono text-[9.5px] leading-tight text-muted">
+                        {preset.code}
+                      </span>
                     </button>
                   );
                 })}
-              </div>
-
-              <div className="mt-3.5 flex flex-wrap items-center gap-2">
-                {/* Native full-spectrum color picker */}
-                <label
-                  title={tc.colorPicker}
-                  className="relative inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-ink/18 bg-canvas px-3.5 text-xs font-medium text-ink transition-colors hover:border-blue hover:text-blue dark:border-white/15 dark:hover:border-pale dark:hover:text-pale"
-                >
-                  <span
-                    aria-hidden
-                    className="grid size-4.5 place-items-center rounded-full"
-                    style={{ background: CUSTOM_WHEEL_BG }}
-                  >
-                    <Pipette className="size-2.5 text-white drop-shadow" aria-hidden />
-                  </span>
-                  <span>{tc.colorPicker}</span>
-                  <input
-                    type="color"
-                    aria-label={tc.colorPicker}
-                    value={customColor}
-                    onChange={(e) => pickColor(e.target.value)}
-                    className="sr-only"
-                  />
-                </label>
-
-                {/* Direct hex entry */}
-                <div className="inline-flex h-9 items-center gap-2 rounded-full border border-ink/15 bg-canvas px-3 dark:border-white/12">
-                  <label htmlFor={hexInputId} className="sr-only">
-                    {tc.hexLabel}
-                  </label>
-                  <span
-                    aria-hidden
-                    className={`size-3.5 rounded-full ${isLight(customColor) ? "border border-ink/25" : ""}`}
-                    style={{ backgroundColor: customColor }}
-                  />
-                  <input
-                    id={hexInputId}
-                    type="text"
-                    dir="ltr"
-                    value={hexDraft}
-                    onChange={(e) => onHexChange(e.target.value)}
-                    onBlur={() => setHexDraft(customColor.toUpperCase())}
-                    maxLength={7}
-                    spellCheck={false}
-                    className="w-[4.6rem] bg-transparent font-mono text-xs text-ink uppercase focus:outline-none"
-                  />
-                </div>
               </div>
             </fieldset>
 
@@ -496,7 +458,7 @@ export function PurchasePanel({ product }: { product: ProductDetail }) {
                         </span>
                       )}
 
-                      {/* True-aspect-ratio blueprint stage */}
+                      {/* True-aspect-ratio stained-glass blueprint stage */}
                       <div className="relative grid h-[4.5rem] w-full place-items-center overflow-hidden rounded-xl bg-ink/[0.025] dark:bg-white/[0.03]">
                         <span
                           aria-hidden
@@ -504,7 +466,9 @@ export function PurchasePanel({ product }: { product: ProductDetail }) {
                           style={{
                             width: shapeW,
                             height: shapeH,
-                            backgroundColor: `${customColor}28`,
+                            backgroundColor: `${customColor}30`,
+                            backgroundImage:
+                              "linear-gradient(135deg, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0) 60%)",
                             borderColor: accentStroke,
                             boxShadow: active ? `0 8px 20px -8px ${customColor}99` : undefined,
                           }}
@@ -552,8 +516,11 @@ export function PurchasePanel({ product }: { product: ProductDetail }) {
                 } ${isLight(customColor) ? "border border-ink/30" : ""}`}
                 style={{ backgroundColor: customColor }}
               />
-              <span dir="ltr" className="font-mono uppercase">
-                {customColor}
+              <span>
+                {selectedGlassName}{" "}
+                <span dir="ltr" className="font-mono text-[11px] font-normal text-muted">
+                  ({selectedGlass.code})
+                </span>
               </span>
               <span aria-hidden className="text-ink/30">
                 ·

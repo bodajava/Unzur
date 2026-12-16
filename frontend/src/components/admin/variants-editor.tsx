@@ -177,36 +177,55 @@ function PhotoPick({ images, value, onChange }: { images: AdminImage[]; value: s
         )}
       </button>
       {open && (
-        <div className="absolute top-12 z-20 w-56 rounded-xl border border-ink/12 bg-canvas p-3 shadow-xl dark:border-white/10">
-          <div className="grid grid-cols-3 gap-2">
-            {images.map((img) => (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={tp.pickPhoto}
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-50 grid place-items-center bg-ink/45 p-4 backdrop-blur-[2px]"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl border border-ink/12 bg-canvas p-4 shadow-2xl dark:border-white/12"
+          >
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-ink">{tp.pickPhoto}</p>
+              <button type="button" onClick={() => setOpen(false)} className="ad-btn-ghost h-7 px-2 text-xs">
+                {t.common.close}
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-2.5">
+              {images.map((img) => (
+                <button
+                  key={img.id}
+                  type="button"
+                  aria-pressed={img.id === value}
+                  aria-label={img.altText ?? tp.variantPhoto}
+                  onClick={() => {
+                    onChange(img.id);
+                    setOpen(false);
+                  }}
+                  className={`relative aspect-square overflow-hidden rounded-xl ${
+                    img.id === value ? "ring-2 ring-blue ring-offset-2 ring-offset-canvas dark:ring-pale" : "opacity-85 hover:opacity-100"
+                  }`}
+                >
+                  <Image src={img.url} alt="" fill sizes="120px" className="object-cover" />
+                </button>
+              ))}
+            </div>
+            {value && (
               <button
-                key={img.id}
                 type="button"
-                aria-pressed={img.id === value}
-                aria-label={img.altText ?? tp.variantPhoto}
                 onClick={() => {
-                  onChange(img.id);
+                  onChange("");
                   setOpen(false);
                 }}
-                className={`relative aspect-square overflow-hidden rounded-lg ${img.id === value ? "ring-2 ring-ink ring-offset-2 ring-offset-canvas" : "opacity-80 hover:opacity-100"}`}
+                className="ad-btn-ghost mt-3 h-8 w-full text-xs"
               >
-                <Image src={img.url} alt="" fill sizes="64px" className="object-cover" />
+                {tp.noPhoto}
               </button>
-            ))}
+            )}
           </div>
-          {value && (
-            <button
-              type="button"
-              onClick={() => {
-                onChange("");
-                setOpen(false);
-              }}
-              className="ad-btn-ghost mt-2 h-7 px-2 text-xs"
-            >
-              {tp.noPhoto}
-            </button>
-          )}
         </div>
       )}
     </div>

@@ -1,6 +1,6 @@
 /**
- * Shared helpers for "Customize" product variants (customer-picked hex color +
- * custom width × height dimensions in cm) across the Admin Dashboard,
+ * Shared helpers for "Customize" product variants (customer-picked Kazaloon stained-glass
+ * color + custom width × height dimensions in cm) across the Admin Dashboard,
  * Storefront, Cart, Checkout, and Orders.
  */
 
@@ -27,6 +27,13 @@ export interface CustomSizeOption {
   price?: number;
 }
 
+export interface CustomGlassColor {
+  code: string;
+  hex: string;
+  name: string;
+  nameAr: string;
+}
+
 export interface ParsedCustomChoice {
   color: string;
   widthCm: number;
@@ -41,30 +48,53 @@ export const DEFAULT_CUSTOM_SIZES: readonly CustomSizeOption[] = [
   { widthCm: 22, heightCm: 22, sizeCm: 22, label: "Large", labelAr: "كبير", hint: "Statement · 22 × 22 cm", hintAr: "مربع كبير · 22 × 22 سم" },
 ];
 
-/** Curated studio quick-pick shades for customers customizing their piece. */
-export const CUSTOM_COLOR_PRESETS = [
-  { hex: "#111111", name: "Obsidian" },
-  { hex: "#f4f1ea", name: "Warm Ivory" },
-  { hex: "#1b44ff", name: "UNZUR Blue" },
-  { hex: "#c85a32", name: "Terracotta" },
-  { hex: "#d99b26", name: "Ochre" },
-  { hex: "#6b8e78", name: "Sage" },
-  { hex: "#1b4d3e", name: "Forest" },
-  { hex: "#e8a598", name: "Blush" },
-  { hex: "#7a1f3d", name: "Burgundy" },
-  { hex: "#4f6272", name: "Slate" },
-  { hex: "#8f7cc4", name: "Lavender" },
-  { hex: "#e05a47", name: "Coral" },
-] as const;
+/**
+ * The 8 selected Kazaloon Crystal Stained Glass shades available for custom UNZUR pieces.
+ * Hex values are sampled directly from the physical glass chart tiles.
+ */
+export const CUSTOM_COLOR_PRESETS: readonly CustomGlassColor[] = [
+  { code: "HPF041", hex: "#e6b1a5", name: "Blush Pink", nameAr: "وردي ناعم" },
+  { code: "HPF029", hex: "#dc750e", name: "Tangerine Orange", nameAr: "برتقالي" },
+  { code: "HPA022", hex: "#eacf0c", name: "Sunshine Yellow", nameAr: "أصفر" },
+  { code: "HP9202 F015", hex: "#78a32a", name: "Leaf Green", nameAr: "أخضر" },
+  { code: "HPF054", hex: "#259084", name: "Turquoise Teal", nameAr: "تركواز" },
+  { code: "HP7503", hex: "#d6a74e", name: "Honey Gold", nameAr: "عسلي ذهبي" },
+  { code: "HP1086", hex: "#021298", name: "Cobalt Blue", nameAr: "أزرق ملكي" },
+  { code: "287-1", hex: "#6babb8", name: "Sky Blue", nameAr: "لبني سماوي" },
+];
 
 /** Multi-spectrum conic gradient used for the Customize swatch circle. */
 export const CUSTOM_WHEEL_BG =
-  "conic-gradient(from 0deg, #ff3b30, #ff9500, #ffcc00, #34c759, #007aff, #af52de, #ff2d55, #ff3b30)";
+  "conic-gradient(from 0deg, #e6b1a5, #dc750e, #eacf0c, #78a32a, #259084, #6babb8, #021298, #d6a74e, #e6b1a5)";
 
 export const customSizeKey = (s: Pick<CustomSizeOption, "widthCm" | "heightCm">) => `${s.widthCm}x${s.heightCm}`;
 
+/** Looks up one of the 8 Kazaloon stained glass presets by its hex code. */
+export function findGlassColor(hex: string): CustomGlassColor | undefined {
+  const lower = hex.trim().toLowerCase();
+  return CUSTOM_COLOR_PRESETS.find((c) => c.hex === lower);
+}
+
 function isValidCm(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= MIN_CUSTOM_SIZE_CM && value <= MAX_CUSTOM_SIZE_CM;
+}
+
+/** Detects the unmodified earlier 4-size default preset so existing products upgrade automatically to 10×10, 14×10, 22×22. */
+function isLegacyDefaultSizes(sizes: CustomSizeOption[]): boolean {
+  if (sizes.length !== 4) return false;
+  const legacy: readonly [number, number, string][] = [
+    [15, 15, "Mini"],
+    [20, 20, "Small"],
+    [25, 25, "Medium"],
+    [30, 30, "Large"],
+  ];
+  return legacy.every(
+    ([w, h, lbl], i) =>
+      sizes[i].widthCm === w &&
+      sizes[i].heightCm === h &&
+      sizes[i].label === lbl &&
+      sizes[i].price === undefined,
+  );
 }
 
 export function isCustomVariant(attributes: unknown): boolean {
@@ -102,10 +132,10 @@ export function customSizesOf(attributes: unknown): CustomSizeOption[] {
       ...(price !== undefined ? { price } : {}),
     });
   }
-  return out.length > 0 ? out : DEFAULT_CUSTOM_SIZES.map((s) => ({ ...s }));
+  return out.length > 0 && !isLegacyDefaultSizes(out) ? out : DEFAULT_CUSTOM_SIZES.map((s) => ({ ...s }));
 }
 
-/** Parses "#1b44ff · 14×10 cm" or "عربي · #1b44ff · 22×22 cm". */
+/** Parses "#259084 · 14×10 cm" or "عربي · #259084 · 22×22 cm". */
 export function parseCustomChoice(choice: string | null | undefined): ParsedCustomChoice | null {
   if (!choice) return null;
   const parts = choice

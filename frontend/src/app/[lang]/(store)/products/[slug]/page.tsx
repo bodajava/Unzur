@@ -185,7 +185,7 @@ async function ProductView({ lang, t, params }: { lang: Locale; t: Dictionary; p
         ]}
       />
 
-      {/* The version shown first (first standard in stock) opens the gallery on its own photo. */}
+      {/* The version shown first (first standard in stock) opens the gallery on its own photo; ?customize=1 opens Customize's photo. */}
       <ProductSelection
         initialImageId={
           imageIdOf(
@@ -196,6 +196,7 @@ async function ProductView({ lang, t, params }: { lang: Locale; t: Dictionary; p
             )?.attributes,
           ) || null
         }
+        customImageId={imageIdOf(product.variants.find((v) => isCustomVariant(v.attributes))?.attributes) || null}
       >
       <div className="mt-6 grid gap-10 lg:mt-10 lg:grid-cols-12 lg:gap-14">
         <div className="lg:col-span-6">

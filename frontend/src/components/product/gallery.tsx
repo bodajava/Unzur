@@ -22,11 +22,11 @@ function initials(name: string) {
  * No photos yet: the piece's initials on the panel colour, with the eye.
  */
 export function Gallery({ name, images }: { name: string; images: ProductImage[] }) {
-  const { imageId } = useProductSelection();
+  const { imageId, seq } = useProductSelection();
   if (!images.length) return <NoPhotos name={name} />;
-  // A colour with its own photo opens the gallery on it (remounted per choice).
+  // A colour or Customize option with its own photo opens the gallery on it (remounted on every switch).
   const start = Math.max(0, images.findIndex((img) => img.id === imageId));
-  return <Photos key={imageId ?? "main"} name={name} images={images} start={start} />;
+  return <Photos key={`${imageId ?? "main"}-${seq}`} name={name} images={images} start={start} seq={seq} />;
 }
 
 function NoPhotos({ name }: { name: string }) {
@@ -40,19 +40,19 @@ function NoPhotos({ name }: { name: string }) {
   );
 }
 
-function Photos({ name, images, start }: { name: string; images: ProductImage[]; start: number }) {
+function Photos({ name, images, start, seq }: { name: string; images: ProductImage[]; start: number; seq: number }) {
   const { t } = useI18n();
   const [active, setActive] = useState(start);
   const strip = useRef<HTMLUListElement>(null);
 
-  // Phones: slide the strip to the colour's photo without moving the page.
+  // Phones: slide the strip to the chosen version's photo without moving the page.
   useEffect(() => {
     const ul = strip.current;
     const li = ul?.children[start] as HTMLElement | undefined;
-    if (!ul || !li || start === 0) return;
+    if (!ul || !li || (start === 0 && seq === 0)) return;
     const pad = parseFloat(getComputedStyle(ul).scrollPaddingLeft) || 0;
     ul.scrollBy({ left: li.getBoundingClientRect().left - ul.getBoundingClientRect().left - pad, behavior: "smooth" });
-  }, [start]);
+  }, [start, seq]);
 
   const current = images[Math.min(active, images.length - 1)];
   return (
