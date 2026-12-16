@@ -3,6 +3,7 @@ import {
   DEFAULT_CUSTOM_SIZES,
   formatCustomChoice,
   parseCustomChoice,
+  readCustomVariant,
   withValidCustomAttributes,
 } from '../products/custom-variant.js';
 import { priceCartLines } from './cart-pricing.js';
@@ -102,6 +103,17 @@ describe('custom-variant helpers', () => {
     expect(formatCustomChoice({ color: '#1B44FF', widthCm: 22, heightCm: 22, chartLabel: 'عربي' })).toBe(
       'عربي · #1b44ff · 22×22 cm',
     );
+
+    const upgraded = readCustomVariant({
+      custom: true,
+      customSizes: [
+        { sizeCm: 15, label: 'Mini' },
+        { sizeCm: 20, label: 'Small' },
+        { sizeCm: 25, label: 'Medium' },
+        { sizeCm: 30, label: 'Large' },
+      ],
+    });
+    expect(upgraded?.sizes.map((s) => `${s.widthCm}x${s.heightCm}`)).toEqual(['10x10', '14x10', '22x22']);
   });
 });
 

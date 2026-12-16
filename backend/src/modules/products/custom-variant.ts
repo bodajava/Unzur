@@ -150,6 +150,24 @@ export function withValidCustomAttributes<T extends Record<string, unknown> | nu
   return next as T;
 }
 
+/** Detects the unmodified earlier 4-size default preset so existing products upgrade automatically to 10×10, 14×10, 22×22. */
+function isLegacyDefaultSizes(sizes: CustomSizeOption[]): boolean {
+  if (sizes.length !== 4) return false;
+  const legacy: readonly [number, number, string][] = [
+    [15, 15, 'Mini'],
+    [20, 20, 'Small'],
+    [25, 25, 'Medium'],
+    [30, 30, 'Large'],
+  ];
+  return legacy.every(
+    ([w, h, lbl], i) =>
+      sizes[i].widthCm === w &&
+      sizes[i].heightCm === h &&
+      sizes[i].label === lbl &&
+      sizes[i].price === undefined,
+  );
+}
+
 /** Reads stored `variant.attributes` defensively; returns null for non-custom variants. */
 export function readCustomVariant(attributes: unknown): CustomVariantConfig | null {
   if (!attributes || typeof attributes !== 'object') return null;
@@ -188,7 +206,7 @@ export function readCustomVariant(attributes: unknown): CustomVariantConfig | nu
 
   return {
     enabled: true,
-    sizes: sizes.length > 0 ? sizes : DEFAULT_CUSTOM_SIZES.map((s) => ({ ...s })),
+    sizes: sizes.length > 0 && !isLegacyDefaultSizes(sizes) ? sizes : DEFAULT_CUSTOM_SIZES.map((s) => ({ ...s })),
   };
 }
 
