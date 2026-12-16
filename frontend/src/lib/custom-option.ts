@@ -75,9 +75,8 @@ const LEGACY_HEX_TO_CODE: Record<string, string> = {
   "#6babb8": "287-1",
 };
 
-/** Multi-spectrum conic gradient used for the Customize swatch circle. */
-export const CUSTOM_WHEEL_BG =
-  "conic-gradient(from 0deg, #f2bfa9, #fa7101, #fbdf05, #7abb01, #02ab9b, #81d5e6, #0003c5, #eab44a, #f2bfa9)";
+/** Transparent rainbow UNZUR eye mark used on Customize buttons and badges. */
+export const CUSTOMIZE_EYE_SRC = "/customize-eye.png";
 
 export const customSizeKey = (s: Pick<CustomSizeOption, "widthCm" | "heightCm">) => `${s.widthCm}x${s.heightCm}`;
 

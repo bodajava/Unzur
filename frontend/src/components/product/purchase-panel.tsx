@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Check } from "lucide-react";
 import { useFlyingAdd } from "@/components/cart/use-flying-add";
@@ -12,7 +13,7 @@ import type { ProductDetail } from "@/lib/api/types";
 import { colorOf, imageIdOf, isLight } from "@/lib/colors";
 import {
   CUSTOM_COLOR_PRESETS,
-  CUSTOM_WHEEL_BG,
+  CUSTOMIZE_EYE_SRC,
   customSizeKey,
   customSizesOf,
   findGlassColor,
@@ -248,16 +249,16 @@ export function PurchasePanel({ product }: { product: ProductDetail }) {
                         : "border-ink/22 bg-panel/80 text-ink hover:border-blue hover:text-blue dark:border-white/15 dark:hover:border-pale dark:hover:text-pale"
                     } ${v.stock <= 0 ? "line-through opacity-50" : ""}`}
                   >
-                    <span
+                    <Image
+                      src={CUSTOMIZE_EYE_SRC}
+                      alt=""
+                      width={22}
+                      height={22}
                       aria-hidden="true"
-                      className="grid size-5 shrink-0 place-items-center rounded-full ring-1 ring-black/15"
-                      style={{ background: CUSTOM_WHEEL_BG }}
-                    >
-                      <span
-                        className="size-2.5 rounded-full border border-white/80 transition-colors"
-                        style={{ backgroundColor: selected ? customColor : "#ffffff" }}
-                      />
-                    </span>
+                      className={`size-5 shrink-0 object-contain transition-transform duration-200 group-hover:scale-110 ${
+                        selected ? "drop-shadow-[0_0_2px_rgba(255,255,255,0.9)]" : ""
+                      }`}
+                    />
                     <span>{name}</span>
                   </button>
                 );

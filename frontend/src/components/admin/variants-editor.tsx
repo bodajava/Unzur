@@ -10,7 +10,7 @@ import type { AdminImage, AdminVariant } from "@/lib/admin/types";
 import { errorMessage } from "@/lib/api/errors";
 import { colorOf, imageIdOf } from "@/lib/colors";
 import {
-  CUSTOM_WHEEL_BG,
+  CUSTOMIZE_EYE_SRC,
   DEFAULT_CUSTOM_SIZES,
   MAX_CUSTOM_SIZES,
   MAX_CUSTOM_SIZE_CM,
@@ -467,10 +467,9 @@ function Fields({ row, onChange, images }: { row: Row; onChange: (r: Row) => voi
           <span
             title={tp.customizeColorTip}
             aria-label={tp.customizeColorTip}
-            className="grid size-8 place-items-center rounded-full border-2 border-canvas shadow-sm ring-1 ring-ink/15"
-            style={{ background: CUSTOM_WHEEL_BG }}
+            className="grid size-8 place-items-center"
           >
-            <span className="size-3 rounded-full bg-canvas shadow-inner" />
+            <Image src={CUSTOMIZE_EYE_SRC} alt="" width={28} height={28} aria-hidden className="size-7 object-contain" />
           </span>
         ) : (
           <>
@@ -670,7 +669,7 @@ export function VariantsEditor({
       actions={
         hasCustom ? (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-blue/25 bg-blue/10 px-3 py-1 text-xs font-medium text-blue dark:border-pale/25 dark:bg-pale/12 dark:text-pale">
-            <span aria-hidden className="size-3 rounded-full" style={{ background: CUSTOM_WHEEL_BG }} />
+            <Image src={CUSTOMIZE_EYE_SRC} alt="" width={16} height={16} aria-hidden className="size-4 shrink-0 object-contain" />
             {tp.customizeEnabled}
           </span>
         ) : (
@@ -680,7 +679,7 @@ export function VariantsEditor({
             disabled={customDraft !== null}
             className="ad-btn ad-btn-sm border-blue/30 text-blue hover:bg-blue/8 disabled:opacity-50 dark:border-pale/30 dark:text-pale"
           >
-            <span aria-hidden className="size-3.5 rounded-full" style={{ background: CUSTOM_WHEEL_BG }} />
+            <Image src={CUSTOMIZE_EYE_SRC} alt="" width={16} height={16} aria-hidden className="size-4 shrink-0 object-contain" />
             {tp.addCustomize}
           </button>
         )

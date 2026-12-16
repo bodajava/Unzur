@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { useFlyingAdd } from "@/components/cart/use-flying-add";
@@ -9,7 +10,7 @@ import { fmt, isFallback, localized } from "@/i18n/format";
 import { errorMessage } from "@/lib/api/errors";
 import type { ProductCard } from "@/lib/api/types";
 import { colorOf } from "@/lib/colors";
-import { CUSTOM_WHEEL_BG, isCustomVariant, orderVariantsForDisplay } from "@/lib/custom-option";
+import { CUSTOMIZE_EYE_SRC, isCustomVariant, orderVariantsForDisplay } from "@/lib/custom-option";
 
 /**
  * The card's footer: a hairline, then the price on one side and
@@ -93,7 +94,7 @@ export function QuickAdd({ product, price }: { product: ProductCard; price: Reac
                   v.stock <= 0 ? "pointer-events-none line-through opacity-40" : ""
                 }`}
               >
-                <span aria-hidden="true" className="size-3 rounded-full" style={{ background: CUSTOM_WHEEL_BG }} />
+                <Image src={CUSTOMIZE_EYE_SRC} alt="" width={16} height={16} aria-hidden="true" className="size-4 shrink-0 object-contain" />
                 {localized(lang, v.name, v.nameAr)}
               </Link>
             ) : (

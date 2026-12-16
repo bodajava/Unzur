@@ -15,7 +15,7 @@ import { fmt, formatPrice, isFallback, localized, plural } from "@/i18n/format";
 import { errorMessage } from "@/lib/api/errors";
 import type { ProductCard as Product } from "@/lib/api/types";
 import { colorOf } from "@/lib/colors";
-import { CUSTOM_WHEEL_BG, isCustomVariant, orderVariantsForDisplay, variantPrices } from "@/lib/custom-option";
+import { CUSTOMIZE_EYE_SRC, isCustomVariant, orderVariantsForDisplay, variantPrices } from "@/lib/custom-option";
 import { noSnippet } from "@/lib/seo";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -561,7 +561,7 @@ export function Pieces({ products }: { products: Product[] }) {
                         v.stock <= 0 ? "pointer-events-none line-through opacity-40" : ""
                       }`}
                     >
-                      <span aria-hidden="true" className="size-3 rounded-full" style={{ background: CUSTOM_WHEEL_BG }} />
+                      <Image src={CUSTOMIZE_EYE_SRC} alt="" width={16} height={16} aria-hidden="true" className="size-4 shrink-0 object-contain" />
                       {localized(lang, v.name, v.nameAr)}
                     </Link>
                   ) : (
