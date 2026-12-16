@@ -41,7 +41,7 @@ export async function SiteFooter() {
   const column = "text-sm font-semibold";
 
   return (
-    <footer lang="ar" dir="rtl" className="relative overflow-hidden px-6 pt-24 text-ink sm:px-10 lg:px-14">
+    <footer lang="ar" dir="rtl" className="overflow-hidden bg-page px-6 pt-24 text-ink sm:px-10 lg:px-14">
       {/* Arabic footer: shown to shoppers, not quoted in (English) search results. */}
       <div data-nosnippet="">
       <Reveal className="mx-auto grid max-w-[90rem] gap-12 border-t border-ink/15 pt-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,1fr)]">

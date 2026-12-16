@@ -177,8 +177,8 @@ export const AnimatedTicket = React.forwardRef<HTMLDivElement, TicketProps>(
           {...(props as React.ComponentProps<typeof motion.div>)}
         >
           {/* Punched sides, in the page colour. */}
-          <div className="absolute top-1/2 -left-4 size-8 -translate-y-1/2 rounded-full bg-canvas" />
-          <div className="absolute top-1/2 -right-4 size-8 -translate-y-1/2 rounded-full bg-canvas" />
+          <div className="absolute top-1/2 -left-4 size-8 -translate-y-1/2 rounded-full bg-page" />
+          <div className="absolute top-1/2 -right-4 size-8 -translate-y-1/2 rounded-full bg-page" />
 
           <div className="flex flex-col items-center p-8 text-center">
             <motion.div

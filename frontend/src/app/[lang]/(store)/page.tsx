@@ -7,7 +7,6 @@ import { JsonLd } from "@/components/ui/json-ld";
 import { localePath } from "@/i18n/config";
 import { getDictionary, getLang } from "@/i18n/server";
 import { getBestSellers, getCategories, getHomeShopProducts, getPublicSettings } from "@/lib/api/server";
-import { FloatingGrids } from "@/components/layout/floating-grids";
 import { Marquee } from "@/components/layout/marquee";
 import { marqueeLines } from "@/lib/promo";
 import { englishOnly, productPhotos } from "@/lib/seo";
@@ -117,14 +116,11 @@ export default async function HomePage() {
         ]}
       />
       <Hero words={words} />
-      <div className="relative isolate z-10 overflow-x-clip bg-canvas motion-safe:-mt-[30svh] dark:bg-page">
-        <FloatingGrids mode="scoped" />
-        {bestSellers.length > 0 && <Pieces products={bestSellers} />}
-        <HomeShop products={shopProducts} lang={lang} t={t} pullUp={bestSellers.length === 0} />
-        {band && <Marquee items={band} tone="blue" />}
-        <Concept />
-        <Collections categories={categories} />
-      </div>
+      {bestSellers.length > 0 && <Pieces products={bestSellers} />}
+      <HomeShop products={shopProducts} lang={lang} t={t} pullUp={bestSellers.length === 0} />
+      {band && <Marquee items={band} tone="blue" />}
+      <Concept />
+      <Collections categories={categories} />
     </>
   );
 }
